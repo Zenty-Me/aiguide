@@ -4,7 +4,7 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import SetupNote from '../../components/SetupNote.astro';
-import { SITE } from '../../consts';
+import { SITE, SHOP } from '../../consts';
 import { readingMinutes } from '../../lib/articles';
 import { breadcrumbJsonLd, absolute, authorJsonLd } from '../../lib/seo';
 import { ogImageFor } from '../../lib/og';
@@ -131,8 +131,8 @@ if (faq.length > 0) {
         <SetupNote
           slug={guide.id}
           showShop
-          title="已经想清楚要哪一种了？"
-          body="这里只讲判断标准，不代办任何账号。如果你已经决定要开通，站长自营的渠道在下面；不确定该买哪种，先回到上面那张对照表。"
+          title={SHOP.guideTitle}
+          body={SHOP.guideBody}
         />
 
         <nav class="prev-next" aria-label="上一篇与下一篇">

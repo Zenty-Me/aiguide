@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
-const SITE = 'https://aiguide.zenty.top';
+const siteConfig = JSON.parse(await readFile(join(root, 'src/data/site.json'), 'utf8'));
+const categoriesConfig = JSON.parse(await readFile(join(root, 'src/data/categories.json'), 'utf8'));
+const pathsConfig = JSON.parse(await readFile(join(root, 'src/data/paths.json'), 'utf8'));
+const SITE = siteConfig.url.replace(/\/$/, '');
 
 const ARTICLE_IDS = (await readdir(join(root, 'src/content/articles')))
   .filter((file) => file.endsWith('.md'))
@@ -123,12 +126,7 @@ const expectedRoutes = [
   '/og-default.png',
   '/start/index.html',
   ...GUIDE_SLUGS.map((slug) => `/start/${slug}/index.html`),
-  '/categories/codex/index.html',
-  '/categories/claude-code/index.html',
-  '/categories/agent/index.html',
-  '/categories/mcp/index.html',
-  '/categories/skills/index.html',
-  '/categories/automation/index.html',
+  ...categoriesConfig.map((category) => `/categories/${category.slug}/index.html`),
   ...ARTICLE_IDS.map((id) => `/articles/${id}/index.html`),
 ];
 for (const route of expectedRoutes) {
@@ -400,7 +398,18 @@ check(
 );
 
 const routeAnchors = [...pathsHtml.matchAll(/id="(route-\d+)"/g)].map((match) => match[1]);
-check(routeAnchors.length === 6, `paths page should expose six route anchors, found ${routeAnchors.length}`);
+check(routeAnchors.length === pathsConfig.length, `paths page should expose ${pathsConfig.length} route anchors, found ${routeAnchors.length}`);
+
+// --- commercial CTA config check ---------------------------------------------
+for (const slug of GUIDE_SLUGS) {
+  const guideHtml = htmlByPath.get(`/start/${slug}/index.html`) ?? '';
+  const hasShopLink = guideHtml.includes(siteConfig.shop.label);
+  if (siteConfig.shop.enabled && siteConfig.shop.url) {
+    check(hasShopLink, `/start/${slug}/index.html: expected shop CTA from site.json`);
+  } else {
+    check(!hasShopLink, `/start/${slug}/index.html: shop CTA should be hidden when disabled`);
+  }
+}
 check(new Set(routeAnchors).size === routeAnchors.length, 'paths page route anchors must be unique');
 for (const anchor of routeAnchors) {
   check(home.includes(`href="/paths/#${anchor}"`), `home: missing link to ${anchor}`);

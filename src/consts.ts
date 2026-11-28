@@ -1,11 +1,43 @@
+import siteData from './data/site.json';
+
+export interface ShopConfig {
+  enabled: boolean;
+  url: string;
+  label: string;
+  appendUtm: boolean;
+  utmSource: string;
+  utmMedium: string;
+  articleTitle: string;
+  articleBody: string;
+  guideTitle: string;
+  guideBody: string;
+}
+
 export const SITE = {
-  name: 'Zenty AI Guide',
-  shortName: 'AI Guide',
-  title: 'Zenty AI Guide — AI 编程与 Agent 开发实战指南',
-  description:
-    '面向中文开发者的 AI 编程实战指南：Codex、Claude Code、MCP、Skills 与 Agent 自动化，从第一次真实任务到有检查点的流水线。',
-  url: 'https://aiguide.zenty.top',
-  locale: 'zh-CN',
-  author: 'Zenty',
-  ogImage: '/og-default.png',
+  name: siteData.name,
+  shortName: siteData.shortName,
+  title: siteData.title,
+  description: siteData.description,
+  url: siteData.url,
+  locale: siteData.locale,
+  author: siteData.author,
+  ogImage: siteData.ogImage,
 } as const;
+
+export const SHOP: ShopConfig = siteData.shop;
+
+/** Build outbound shop URL while preserving any existing query params (such as `from`). */
+export function buildShopHref(slug: string): string {
+  const raw = SHOP.url.trim();
+  if (!raw) return '';
+  if (!SHOP.appendUtm) return raw;
+  try {
+    const target = new URL(raw);
+    if (SHOP.utmSource) target.searchParams.set('utm_source', SHOP.utmSource);
+    if (SHOP.utmMedium) target.searchParams.set('utm_medium', SHOP.utmMedium);
+    if (slug) target.searchParams.set('utm_campaign', slug);
+    return target.toString();
+  } catch {
+    return raw;
+  }
+}

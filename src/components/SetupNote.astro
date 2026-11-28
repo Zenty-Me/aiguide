@@ -4,9 +4,11 @@
  * that assumes a working account, or a guide that ends on "so how do I get one".
  *
  * `showShop` is off for tutorial pages on purpose — they route to /start/, and
- * /start/ is where the commercial link lives. Keeping the funnel two steps deep
- * keeps the tutorial pages useful instead of promotional.
+ * /start/ is where the commercial link lives. Global commercial CTA settings
+ * come from src/data/site.json (`shop`).
  */
+import { SHOP, buildShopHref } from '../consts';
+
 interface Props {
   /** Article or guide slug; used as the campaign name in the outbound URL. */
   slug: string;
@@ -17,13 +19,13 @@ interface Props {
 
 const {
   slug,
-  title = '这一步需要可用的账号或额度',
-  body = '上面这些步骤默认你已经有一个能登录的账号，或者一串可用的 API Key。如果还没有，或者不确定自己缺的是哪一种，先看「起步」栏目：它讲清了订阅、API Key 与转手账号的区别，钱花在哪里，以及怎么判断一个渠道值不值得买。',
+  title = SHOP.articleTitle,
+  body = SHOP.articleBody,
   showShop = false,
 } = Astro.props;
 
 const headingId = `setup-note-${slug}`;
-const shopHref = `https://subkit.cc/?utm_source=aiguide&utm_medium=referral&utm_campaign=${encodeURIComponent(slug)}`;
+const shopHref = showShop && SHOP.enabled ? buildShopHref(slug) : '';
 ---
 
 <aside class="mt-16 border-t border-line-strong pt-8" aria-labelledby={headingId}>
@@ -36,14 +38,14 @@ const shopHref = `https://subkit.cc/?utm_source=aiguide&utm_medium=referral&utm_
       <span class="arrow" aria-hidden="true">→</span>
     </a>
     {
-      showShop && (
+      shopHref && (
         <a
           class="text-link"
           href={shopHref}
           target="_blank"
           rel="noopener nofollow"
         >
-          站长自营的订阅与额度渠道
+          {SHOP.label}
           <span class="arrow" aria-hidden="true">↗</span>
         </a>
       )

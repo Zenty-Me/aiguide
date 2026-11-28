@@ -1,0 +1,338 @@
+settings:
+  content:
+    merge: true
+
+media:
+  input: public/images
+  output: /images
+  categories: [image]
+  rename: safe
+
+content:
+  - name: articles
+    label: 教程文章
+    type: collection
+    path: src/content/articles
+    format: yaml-frontmatter
+    filename:
+      template: "{primary}.md"
+      field: create
+    view:
+      fields: [title, category, difficulty, order, updatedAt]
+      primary: title
+      sort: [order, updatedAt, title]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: description
+        label: 摘要描述
+        type: text
+        required: true
+      - name: category
+        label: 所属分类
+        type: select
+        required: true
+        options:
+          values:
+            - { value: codex, label: Codex }
+            - { value: claude-code, label: Antigravity }
+            - { value: agent, label: Agent }
+            - { value: mcp, label: MCP }
+            - { value: skills, label: Skills }
+            - { value: automation, label: 自动化 }
+      - name: difficulty
+        label: 难度
+        type: select
+        required: true
+        options:
+          values: [入门, 进阶]
+      - name: order
+        label: 排序（越小越靠前）
+        type: number
+        required: true
+      - name: publishedAt
+        label: 发布日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: updatedAt
+        label: 更新日期
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: tags
+        label: 标签
+        type: string
+        list: true
+      - name: featured
+        label: 首页精选
+        type: boolean
+      - name: setupNote
+        label: 文末显示「账号与额度」提示
+        type: boolean
+      - name: faq
+        label: 常见问题（FAQ）
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{q}"
+        fields:
+          - name: q
+            label: 问题
+            type: string
+            required: true
+          - name: a
+            label: 回答
+            type: text
+            required: true
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          format: markdown
+          switcher: true
+
+  - name: guides
+    label: 起步栏目（账号与计费）
+    type: collection
+    path: src/content/guides
+    format: yaml-frontmatter
+    filename:
+      template: "{primary}.md"
+      field: create
+    view:
+      fields: [title, kicker, order, updatedAt]
+      primary: title
+      sort: [order, updatedAt]
+      default:
+        sort: order
+        order: asc
+    fields:
+      - name: title
+        label: 标题
+        type: string
+        required: true
+      - name: description
+        label: 摘要描述
+        type: text
+        required: true
+      - name: kicker
+        label: 眉标
+        type: string
+        required: true
+      - name: order
+        label: 排序
+        type: number
+        required: true
+      - name: updatedAt
+        label: 更新日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: faq
+        label: 常见问题（FAQ）
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{q}"
+        fields:
+          - name: q
+            label: 问题
+            type: string
+            required: true
+          - name: a
+            label: 回答
+            type: text
+            required: true
+      - name: body
+        label: 正文
+        type: rich-text
+        options:
+          format: markdown
+          switcher: true
+
+  - name: site
+    label: 站点与渠道配置
+    type: file
+    path: src/data/site.json
+    format: json
+    operations:
+      delete: false
+    fields:
+      - name: name
+        label: 站点名称
+        type: string
+        required: true
+      - name: shortName
+        label: 短名称
+        type: string
+        required: true
+      - name: title
+        label: 首页标题
+        type: string
+        required: true
+      - name: description
+        label: 站点描述
+        type: text
+        required: true
+      - name: url
+        label: 站点主域名
+        type: string
+        required: true
+      - name: locale
+        label: 语言代码
+        type: string
+        required: true
+      - name: author
+        label: 维护者署名
+        type: string
+        required: true
+      - name: ogImage
+        label: 默认分享图路径
+        type: string
+        required: true
+      - name: shop
+        label: 商业渠道导流（SetupNote 全局开关）
+        type: object
+        fields:
+          - name: enabled
+            label: 启用渠道外链
+            type: boolean
+            description: 关闭后所有「起步」页不再展示商业外链，仅保留站内引导。
+          - name: url
+            label: 渠道目标地址
+            type: string
+            description: 如 https://goods.subkit.cc/ 或 https://subkit.cc/?from=51518
+          - name: label
+            label: 外链按钮文案
+            type: string
+          - name: appendUtm
+            label: 自动附加 UTM 参数
+            type: boolean
+          - name: utmSource
+            label: utm_source
+            type: string
+          - name: utmMedium
+            label: utm_medium
+            type: string
+          - name: articleTitle
+            label: 教程文末提示标题
+            type: string
+          - name: articleBody
+            label: 教程文末提示正文
+            type: text
+          - name: guideTitle
+            label: 起步页文末提示标题
+            type: string
+          - name: guideBody
+            label: 起步页文末提示正文
+            type: text
+
+  - name: categories
+    label: 主题分类
+    type: file
+    path: src/data/categories.json
+    format: json
+    list: true
+    operations:
+      delete: false
+    fields:
+      - name: slug
+        label: 路由标识（Slug）
+        type: string
+        required: true
+      - name: name
+        label: 分类名称
+        type: string
+        required: true
+      - name: latin
+        label: 英文标签
+        type: string
+        required: true
+      - name: blurb
+        label: 一句话简介
+        type: string
+        required: true
+      - name: description
+        label: 详细说明
+        type: text
+        required: true
+      - name: prerequisites
+        label: 前置条件
+        type: text
+        required: true
+      - name: focus
+        label: 学习重点
+        type: string
+        list: true
+
+  - name: paths
+    label: 学习路线
+    type: file
+    path: src/data/paths.json
+    format: json
+    list: true
+    operations:
+      delete: false
+    fields:
+      - name: code
+        label: 路线编号（如 ROUTE 01）
+        type: string
+        required: true
+      - name: title
+        label: 路线标题
+        type: string
+        required: true
+      - name: summary
+        label: 路线概述
+        type: text
+        required: true
+      - name: steps
+        label: 步骤列表
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{id} — {label}"
+        fields:
+          - name: id
+            label: 对应文章文件名（不含 .md）
+            type: string
+            required: true
+          - name: label
+            label: 步骤引导说明
+            type: string
+            required: true
+
+  - name: changelog
+    label: 更新日志
+    type: file
+    path: src/data/changelog.json
+    format: json
+    list: true
+    operations:
+      delete: false
+    fields:
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options:
+          format: yyyy-MM-dd
+      - name: label
+        label: 变更标题
+        type: string
+        required: true
+      - name: items
+        label: 变更条目
+        type: text
+        list: true
