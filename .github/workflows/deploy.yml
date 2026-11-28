@@ -24,10 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install CJK font for OG image generation
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-      - run: npm ci
+      - name: Install dependencies
+        # Work around npm/cli#4828 when package-lock.json is generated on Windows
+        run: rm -f package-lock.json && npm install --no-audit --no-fund
       - run: npm run check
       - run: npm run build
       - run: npm run test:smoke
