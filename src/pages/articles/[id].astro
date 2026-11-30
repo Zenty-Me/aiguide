@@ -5,6 +5,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import PathRail from '../../components/PathRail.astro';
+import FaqSection from '../../components/FaqSection.astro';
 import SetupNote from '../../components/SetupNote.astro';
 import { SITE } from '../../consts';
 import {
@@ -159,23 +160,7 @@ if (faq.length > 0) {
           <Content />
         </div>
 
-        {
-          faq.length > 0 && (
-            <section class="mt-16 border-t border-line pt-8" aria-labelledby="faq-heading">
-              <h2 id="faq-heading" class="text-lg font-medium text-ink">
-                常见问题
-              </h2>
-              <div class="mt-6 space-y-6">
-                {faq.map((item) => (
-                  <div>
-                    <h3 class="text-base font-medium leading-relaxed text-ink">{item.q}</h3>
-                    <p class="mt-2 max-w-2xl text-sm leading-7 text-muted">{item.a}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )
-        }
+        <FaqSection items={faq} />
 
         {article.data.setupNote && <SetupNote slug={article.id} />}
 

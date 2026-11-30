@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
 import { SITE } from '../consts';
 import {
   articleHref,
@@ -16,6 +17,10 @@ const articles = await getAllArticles();
 const paths = resolvePaths(articles);
 const groups = categoryGroups(articles);
 const latest = byUpdatedDesc(articles).slice(0, 4);
+// Guides only, no shop links here: the commercial CTA lives on /start/ itself.
+const startGuides = (await getCollection('guides'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
 const firstArticle =
   articles.find((article) => article.id === 'codex-install-login') ??
   articles.find((article) => article.id === 'codex-first-task') ??
@@ -161,6 +166,40 @@ const jsonLd = {
                   ),
                 )}
               </ol>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--surface" aria-labelledby="start-band-title">
+    <div class="shell start-band-grid">
+      <div class="start-band-lead">
+        <p class="meta">动手之前</p>
+        <h2 id="start-band-title">先把账号、订阅与计费理清楚</h2>
+        <p class="section-intro">
+          大多数教程卡住的地方不是命令写错，而是手里没有可用的凭据。这一组文章先把账务前提讲明白，再回到工具本身。
+        </p>
+        <a class="text-link" href="/start/">
+          进入「起步」栏目
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
+
+      <ol class="start-band-list">
+        {
+          startGuides.map((guide, index) => (
+            <li>
+              <a class="start-band-item" href={`/start/${guide.id}/`}>
+                <span class="start-band-num">{String(index + 1).padStart(2, '0')}</span>
+                <span class="start-band-body">
+                  <span class="start-band-kicker">{guide.data.kicker}</span>
+                  <span class="start-band-title">{guide.data.title}</span>
+                  <span class="start-band-desc">{guide.data.description}</span>
+                </span>
+                <span class="start-band-arrow" aria-hidden="true">→</span>
+              </a>
             </li>
           ))
         }

@@ -299,7 +299,7 @@ await page.screenshot({ path: join(shotsDir, 'article-desktop.png'), fullPage: f
 // --- mobile: nav + overflow at 390 and 320 ----------------------------------
 for (const width of [390, 320]) {
   await page.setViewportSize({ width, height: 780 });
-  for (const path of ['/', '/paths/', '/categories/', '/categories/mcp/', '/articles/', '/articles/mcp-boundaries/', '/articles/codex-windows-setup/', '/articles/automation-idempotency/', '/search/', '/about/', '/changelog/', '/404.html']) {
+  for (const path of ['/', '/start/', '/start/account-types/', '/paths/', '/categories/', '/categories/mcp/', '/articles/', '/articles/mcp-boundaries/', '/articles/codex-windows-setup/', '/articles/automation-idempotency/', '/search/', '/about/', '/changelog/', '/404.html']) {
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -323,6 +323,70 @@ for (const width of [390, 320]) {
     await page.screenshot({ path: join(shotsDir, 'article-mobile-390.png'), fullPage: true });
   }
 }
+
+// --- visual regressions: tonal edge, start CTA, mobile comparison table ------
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+const tonalContrast = await page.evaluate(async () => {
+  const button = document.querySelector('.btn--tonal');
+  if (!button) return null;
+  const parse = (value) => value.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = () => {
+    const style = getComputedStyle(button);
+    const a = luminance(parse(style.borderTopColor));
+    const b = luminance(parse(style.backgroundColor));
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
+  };
+  const light = ratio();
+  document.documentElement.dataset.theme = 'dark';
+  // The background colour transitions, so let it settle before reading it.
+  await new Promise((resolve) => setTimeout(resolve, 250));
+  const dark = ratio();
+  delete document.documentElement.dataset.theme;
+  return { light, dark };
+});
+check(
+  Boolean(tonalContrast && tonalContrast.light >= 3.2 && tonalContrast.dark >= 3.2),
+  `a11y: tonal button border should contrast 3:1 in both themes (${JSON.stringify(tonalContrast)})`,
+);
+
+await page.setViewportSize({ width: 390, height: 780 });
+await page.goto(`${BASE}/start/`, { waitUntil: 'networkidle' });
+const startMobile = await page.evaluate(() => {
+  const lineCount = (element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set(Array.from(range.getClientRects()).map((rect) => Math.round(rect.top))).size;
+  };
+  const headers = Array.from(document.querySelectorAll('.table-wrap thead th'));
+  const cta = document.querySelector('.start-item-cta');
+  return {
+    headerLines: headers.map(lineCount),
+    headerWhiteSpace: headers.map((cell) => getComputedStyle(cell).whiteSpace),
+    ctaDisplay: cta ? getComputedStyle(cta).display : '',
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  };
+});
+check(
+  startMobile.headerLines.length === 4 && startMobile.headerLines.every((lines) => lines === 1),
+  `start 390px: comparison headers should stay on one line (${startMobile.headerLines.join(',')})`,
+);
+check(
+  startMobile.headerWhiteSpace.every((value) => value === 'nowrap'),
+  `start 390px: comparison headers must be nowrap (${startMobile.headerWhiteSpace.join(',')})`,
+);
+check(
+  startMobile.ctaDisplay === 'inline-flex',
+  `start: tutorial CTA should stay inline-flex (${startMobile.ctaDisplay})`,
+);
+check(startMobile.overflow <= 1, `start 390px: horizontal overflow ${startMobile.overflow}px`);
 
 // --- regressions: nav focus containment, dual TOC highlight, copy toolbar ----
 await page.setViewportSize({ width: 390, height: 780 });

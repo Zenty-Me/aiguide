@@ -1,0 +1,30 @@
+---
+/**
+ * Static FAQ accordion. `<details>` keeps every answer in the HTML for search
+ * engines and GEO crawlers; the first item stays open so the section never
+ * reads as an empty shell.
+ */
+interface Props {
+  items: { q: string; a: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">常见问题</h2>
+      <div class="faq-list">
+        {items.map((item, index) => (
+          <details class="faq-item" open={index === 0}>
+            <summary>{item.q}<span class="faq-icon" aria-hidden="true" /></summary>
+            <div class="faq-answer">
+              <p>{item.a}</p>
+            </div>
+          </details>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -3,6 +3,8 @@ import type { GetStaticPaths } from 'astro';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import FaqSection from '../../components/FaqSection.astro';
 import SetupNote from '../../components/SetupNote.astro';
 import { SITE, SHOP } from '../../consts';
 import { readingMinutes } from '../../lib/articles';
@@ -21,12 +23,13 @@ export const getStaticPaths = (async () => {
 
 const { guide } = Astro.props;
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
-const { Content } = await render(guide);
+const { Content, headings } = await render(guide);
 
 const { title, description, kicker, updatedAt, faq } = guide.data;
 const minutes = readingMinutes(guide.body ?? '');
 const isoDate = updatedAt.toISOString();
 const ogImage = ogImageFor('guides', guide.id);
+const tocItems = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 
 const index = guides.findIndex((item) => item.id === guide.id);
 const prev = index > 0 ? guides[index - 1] : undefined;
@@ -80,6 +83,10 @@ if (faq.length > 0) {
   modifiedTime={isoDate}
   jsonLd={jsonLd}
 >
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-bar" data-progress-bar></div>
+  </div>
+
   <div class="shell">
     <Breadcrumbs items={crumbs} />
 
@@ -106,27 +113,28 @@ if (faq.length > 0) {
           </div>
         </header>
 
+        {
+          tocItems.length > 1 && (
+            <details class="toc-mobile lg:hidden">
+              <summary>本页目录</summary>
+              <nav aria-label="本页目录（移动端）" class="toc">
+                <ol>
+                  {tocItems.map((heading) => (
+                    <li class={`depth-${heading.depth}`}>
+                      <a href={`#${heading.slug}`}>{heading.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            </details>
+          )
+        }
+
         <div class="prose">
           <Content />
         </div>
 
-        {
-          faq.length > 0 && (
-            <section class="mt-16 border-t border-line pt-8" aria-labelledby="faq-heading">
-              <h2 id="faq-heading" class="text-lg font-medium text-ink">
-                常见问题
-              </h2>
-              <div class="mt-6 space-y-6">
-                {faq.map((item) => (
-                  <div>
-                    <h3 class="text-base font-medium leading-relaxed text-ink">{item.q}</h3>
-                    <p class="mt-2 max-w-2xl text-sm leading-7 text-muted">{item.a}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )
-        }
+        <FaqSection items={faq} />
 
         <SetupNote
           slug={guide.id}
@@ -165,6 +173,8 @@ if (faq.length > 0) {
           </a>
         </p>
       </article>
+
+      <TableOfContents headings={headings} />
     </div>
   </div>
 </BaseLayout>

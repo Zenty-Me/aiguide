@@ -408,8 +408,28 @@ for (const slug of GUIDE_SLUGS) {
     check(hasShopLink, `/start/${slug}/index.html: expected shop CTA from site.json`);
   } else {
     check(!hasShopLink, `/start/${slug}/index.html: shop CTA should be hidden when disabled`);
+    check(
+      !guideHtml.includes('账号与代充咨询') && !guideHtml.includes('第三方渠道'),
+      `/start/${slug}/index.html: consultancy copy should disappear when shop is disabled`,
+    );
+    check(
+      guideHtml.includes('动手准备 · 账号与额度'),
+      `/start/${slug}/index.html: setup note should fall back to in-site guidance`,
+    );
+    const fallbackLinks = guideHtml.split('setup-card-links')[1]?.split('</ul>')[0] ?? '';
+    check(
+      !fallbackLinks.includes(`href="/start/${slug}/"`),
+      `/start/${slug}/index.html: setup note must not link to itself`,
+    );
   }
 }
+// Articles render the same setup note without a shop action; keep that fallback live.
+const noteArticle = htmlByPath.get('/articles/codex-first-task/index.html') ?? '';
+check(noteArticle.includes('动手准备 · 账号与额度'), 'article setup note: missing in-site guidance eyebrow');
+check(
+  !noteArticle.includes('账号与代充咨询') && !noteArticle.includes('第三方渠道'),
+  'article setup note: consultancy copy leaked into the no-shop fallback',
+);
 check(new Set(routeAnchors).size === routeAnchors.length, 'paths page route anchors must be unique');
 for (const anchor of routeAnchors) {
   check(home.includes(`href="/paths/#${anchor}"`), `home: missing link to ${anchor}`);
