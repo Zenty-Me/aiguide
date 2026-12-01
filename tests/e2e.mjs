@@ -404,6 +404,55 @@ check(
 );
 await page.fill('[data-calc-input]', '6000');
 check(!(await overflowError.isVisible()), 'tool: valid input should clear the validation message');
+
+// Validation boundaries and the exact break-even case.
+await page.fill('[data-calc-days]', '32');
+check(await overflowError.isVisible(), 'tool: 32 days should be rejected');
+check(((await page.locator('[data-calc-usd]').textContent()) ?? '').trim() === '—', 'tool: invalid days should clear the estimate');
+await page.fill('[data-calc-days]', '22');
+await page.fill('[data-calc-requests]', '-5');
+check(await overflowError.isVisible(), 'tool: negative requests should be rejected');
+await page.fill('[data-calc-requests]', '30');
+await page.fill('[data-calc-fx]', '-1');
+const negativeFxCny = ((await page.locator('[data-calc-cny]').textContent()) ?? '').trim();
+check(
+  negativeFxCny.includes('汇率') && /^\$\d/.test(((await page.locator('[data-calc-usd]').textContent()) ?? '').trim()),
+  `tool: a negative rate should keep USD and hide CNY (got ${negativeFxCny})`,
+);
+await page.fill('[data-calc-fx]', '7.2');
+await page.fill('[data-calc-price-in]', '0');
+await page.fill('[data-calc-price-out]', '0');
+const freeBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(freeBreak.includes('无有限盈亏平衡次数'), `tool: zero prices should report no finite break-even (got ${freeBreak})`);
+
+// Exactly $20.00: 100 in / 100 out at $0.04 / $1.96 per 1M, 20 × 5000 = 100,000 calls.
+await page.fill('[data-calc-days]', '20');
+await page.fill('[data-calc-requests]', '5000');
+await page.fill('[data-calc-input]', '100');
+await page.fill('[data-calc-output]', '100');
+await page.fill('[data-calc-price-in]', '0.04');
+await page.fill('[data-calc-price-out]', '1.96');
+const exactUsd = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+const exactTier = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-verdict]').textContent()) ?? '').trim();
+const exactHint = ((await page.locator('[data-calc-hint]').textContent()) ?? '').trim();
+const exactBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(exactUsd === '$20.00', `tool: exact case should bill $20.00 (got ${exactUsd})`);
+check(exactTier.includes('基本持平'), `tool: exact case tier card should read 持平 (got ${exactTier})`);
+check(!exactTier.includes('省'), `tool: exact case tier card must not claim savings (got ${exactTier})`);
+check(exactHint.includes('基本持平'), `tool: exact case hint should agree with the tier card (got ${exactHint})`);
+check(!exactHint.includes('已高于'), `tool: exact case hint must not say 已高于 (got ${exactHint})`);
+check(
+  exactBreak.includes('100,000') && !exactBreak.includes('100,001'),
+  `tool: exact break-even should be 100,000 requests (got ${exactBreak})`,
+);
+
+// Back to defaults before the screenshot.
+await page.selectOption('[data-calc-preset]', 'daily');
+await page.fill('[data-calc-days]', '22');
+await page.fill('[data-calc-requests]', '30');
+await page.fill('[data-calc-input]', '6000');
+await page.fill('[data-calc-output]', '1500');
+await page.fill('[data-calc-fx]', '7.2');
 await page.screenshot({ path: join(shotsDir, 'tool-cost-calculator.png'), fullPage: true });
 const toolOverflow1280 = await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

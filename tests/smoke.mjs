@@ -401,6 +401,8 @@ const markdownResidue = [
   ['leading heading marker', /^\s{0,3}#{1,6}\s/],
   ['bold markers', /\*\*[^*\n]{1,80}\*\*/],
   ['table separator', /\|?\s*:?-{3,}:?\s*\|\s*:?-{3,}/],
+  // Pipes are flattened to spaces, so catch the residue shape too: `--- --- ---`.
+  ['table separator without pipes', /(?:^|\s)-{3,}\s+-{3,}(?:\s|$)/],
 ];
 for (const doc of searchIndex) {
   check(typeof doc.text === 'string' && doc.text.length > 400, `search doc ${doc.id}: body text too short`);
@@ -657,16 +659,28 @@ if (siteConfig.shop.enabled) {
       );
       continue;
     }
-    check(guideHtml.includes(entry.url), `/start/${slug}/: missing catalog deep link ${entry.url}`);
-    const escaped = entry.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const anchor = guideHtml.match(new RegExp(`<a[^>]*href="${escaped}[^"]*"[^>]*>`))?.[0] ?? '';
-    check(Boolean(anchor), `/start/${slug}/: catalog deep link markup not found`);
-    if (anchor) {
-      check(anchor.includes('utm_source=aiguide'), `/start/${slug}/: catalog deep link missing utm_source`);
-      check(anchor.includes(`utm_campaign=${slug}`), `/start/${slug}/: catalog deep link missing utm_campaign`);
-      check(/target="_blank"/.test(anchor), `/start/${slug}/: catalog deep link must open a new tab`);
-      check(/rel="noopener nofollow"/.test(anchor), `/start/${slug}/: catalog deep link must be noopener nofollow`);
+    // Compare the rendered URL, not string prefixes: the configured URL may carry
+    // its own query/hash, and UTM params are appended after them.
+    const anchorTag = guideHtml.match(/<a\b[^>]*data-guide-catalog[^>]*>/i)?.[0] ?? '';
+    check(Boolean(anchorTag), `/start/${slug}/: catalog deep link markup not found`);
+    const rawHref = anchorTag.match(/\bhref="([^"]*)"/)?.[1] ?? '';
+    const actual = new URL(rawHref.replace(/&amp;/g, '&'));
+    const expected = new URL(entry.url);
+    check(actual.origin === expected.origin, `/start/${slug}/: catalog deep link changed origin (${actual.origin})`);
+    check(actual.pathname === expected.pathname, `/start/${slug}/: catalog deep link changed path (${actual.pathname})`);
+    check(actual.hash === expected.hash, `/start/${slug}/: catalog deep link dropped the hash (${actual.hash})`);
+    for (const [key, value] of expected.searchParams) {
+      if (key.startsWith('utm_')) continue;
+      check(
+        actual.searchParams.get(key) === value,
+        `/start/${slug}/: catalog deep link dropped ${key}=${value}`,
+      );
     }
+    check(actual.searchParams.get('utm_source') === 'aiguide', `/start/${slug}/: catalog deep link missing utm_source`);
+    check(actual.searchParams.get('utm_medium') === 'referral', `/start/${slug}/: catalog deep link missing utm_medium`);
+    check(actual.searchParams.get('utm_campaign') === slug, `/start/${slug}/: catalog deep link missing utm_campaign`);
+    check(/target="_blank"/.test(anchorTag), `/start/${slug}/: catalog deep link must open a new tab`);
+    check(/rel="noopener nofollow"/.test(anchorTag), `/start/${slug}/: catalog deep link must be noopener nofollow`);
   }
 }
 
@@ -676,6 +690,9 @@ for (const allowed of [
   'https://goods.subkit.cc/',
   'https://goods.subkit.cc/chatgpt-plus.html',
   'https://goods.subkit.cc/ai-account.html?variant=plus#price',
+  // Dot segments and %2e are only illegal in the path, not in query values.
+  'https://goods.subkit.cc/ai-account.html?range=1..5',
+  'https://goods.subkit.cc/ai-account.html?model=gpt%2E5',
 ]) {
   check(isAllowedGoodsUrl(allowed), `goods whitelist should allow ${allowed}`);
 }
@@ -696,16 +713,23 @@ for (const rejected of [
 ]) {
   check(!isAllowedGoodsUrl(rejected), `goods whitelist must reject ${JSON.stringify(rejected)}`);
 }
-const taggedHref = buildOutboundHref('https://goods.subkit.cc/chatgpt-plus.html?from=guide#plans', 'pick-a-seller', {
-  appendUtm: true,
-  utmSource: 'aiguide',
-  utmMedium: 'referral',
-});
-const taggedUrl = new URL(taggedHref);
-check(taggedUrl.searchParams.get('from') === 'guide', 'buildOutboundHref dropped an existing query param');
-check(taggedUrl.searchParams.get('utm_source') === 'aiguide', 'buildOutboundHref missing utm_source');
-check(taggedUrl.searchParams.get('utm_campaign') === 'pick-a-seller', 'buildOutboundHref missing utm_campaign');
-check(taggedUrl.hash === '#plans', 'buildOutboundHref dropped the hash');
+for (const [raw, slug] of [
+  ['https://goods.subkit.cc/chatgpt-plus.html?from=guide#plans', 'pick-a-seller'],
+  ['https://goods.subkit.cc/ai-account.html?range=1..5', 'account-types'],
+  ['https://goods.subkit.cc/ai-account.html?model=gpt%2E5', 'account-types'],
+]) {
+  const source = new URL(raw);
+  const taggedUrl = new URL(
+    buildOutboundHref(raw, slug, { appendUtm: true, utmSource: 'aiguide', utmMedium: 'referral' }),
+  );
+  for (const [key, value] of source.searchParams) {
+    check(taggedUrl.searchParams.get(key) === value, `buildOutboundHref dropped ${key}=${value} from ${raw}`);
+  }
+  check(taggedUrl.searchParams.get('utm_source') === 'aiguide', `buildOutboundHref missing utm_source for ${raw}`);
+  check(taggedUrl.searchParams.get('utm_medium') === 'referral', `buildOutboundHref missing utm_medium for ${raw}`);
+  check(taggedUrl.searchParams.get('utm_campaign') === slug, `buildOutboundHref missing utm_campaign for ${raw}`);
+  check(taggedUrl.hash === source.hash, `buildOutboundHref dropped the hash from ${raw}`);
+}
 
 // Commercial outbound links stay inside /start/; content pages must stay clean.
 const commercialFreeRoutes = [
@@ -721,6 +745,22 @@ for (const id of ARTICLE_IDS) {
   const html = htmlByPath.get(`/articles/${id}/index.html`) ?? '';
   check(!html.includes('账号与代充咨询'), `/articles/${id}/: consultancy copy must not appear`);
 }
+
+// markdownToText itself: header and cells survive, separator rows do not.
+const { markdownToText } = await import('../src/lib/markdown.ts');
+const tableSample = ['| 方案 | 月费 |', '| --- | --- |', '| Plus | $20 |', '| Pro | $200 |'].join('\n');
+const flattened = markdownToText(tableSample);
+check(
+  flattened.includes('方案') && flattened.includes('$20') && flattened.includes('$200'),
+  'markdownToText dropped table cells',
+  flattened,
+);
+check(!/-{3,}/.test(flattened), 'markdownToText left a table separator behind', flattened);
+const fencedSample = ['```', '| a | b |', '| --- | --- |', '```'].join('\n');
+check(
+  markdownToText(fencedSample).includes('---'),
+  'markdownToText should not strip separators inside fenced code',
+);
 
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) {

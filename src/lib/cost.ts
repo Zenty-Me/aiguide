@@ -148,10 +148,20 @@ export function estimate(input: CostInput, tierPrices = TIER_PRICES): CostEstima
         price,
         state,
         deltaUsd: Math.abs(diff),
-        breakEvenRequests: perRequestUsd > 0 ? Math.ceil(price / perRequestUsd) : null,
+        breakEvenRequests: perRequestUsd > 0 ? breakEvenRequests(price, perRequestUsd) : null,
       };
     }),
   };
+}
+
+/**
+ * `Math.ceil(20 / 0.0002)` yields 100001 because of IEEE-754 rounding, so snap a
+ * mathematically integral quotient before rounding up.
+ */
+function breakEvenRequests(planUsd: number, perRequestUsd: number): number {
+  const raw = planUsd / perRequestUsd;
+  const nearest = Math.round(raw);
+  return Math.abs(raw - nearest) < 1e-9 ? nearest : Math.ceil(raw);
 }
 
 const integer = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
@@ -180,4 +190,15 @@ export function describeBreakEvenLine(tier: TierComparison, monthlyRequests: num
   return tier.breakEvenRequests === null
     ? describeBreakEven(tier)
     : `${describeBreakEven(tier)}，你当前 ${formatInt(monthlyRequests)} 次`;
+}
+
+/** Overall hint; same three-state test as the $20 tier card, so they never disagree. */
+export function describeHint(usd: number): string {
+  if (Math.abs(usd - 20) < 0.005) {
+    return '当前 API 成本与 $20 参考档基本持平，接下来比较额度撞墙频率与超额后的真实时薪。';
+  }
+  if (usd < 20) {
+    return '当前 API 成本低于 $20 参考档，先确认订阅额度是否够用，再决定要不要为便利性付差价。';
+  }
+  return '当前 API 成本已高于 $20 参考档，重点比较额度撞墙的频率和超额后的真实时薪。';
 }

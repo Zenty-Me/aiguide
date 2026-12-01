@@ -36,9 +36,9 @@ faq:
 | --- | --- | --- | --- | --- |
 | 终端批处理 | Codex CLI | 少次、长会话、大 token | 与 ChatGPT 共享的 5 小时窗口 + 周额度 | 周额度 |
 | 仓库级 Agent | Antigravity、云端 Agent 任务 | 中频、多文件读写、工具循环 | 免费基线额度按周刷新；Google AI Pro / Ultra 提供每 5 小时刷新的额度与可选的 AI credits 超额 | 单模型限流与周额度上限 |
-| 编辑器实时补全 | Cursor（已并入 Grok Build） | 高频、小 token、低延迟 | 订阅内含额度；补全不限量，Agent 与第三方模型调用另行计量 | 额度耗尽后的按量账单 |
+| 编辑器实时补全 | Cursor（已并入 Grok Build） | 高频、小 token、低延迟 | 订阅内含额度；补全不限量，Agent 调用扣共享额度池；第三方模型仅 Premium $30 及以上可用预付余额按 API 价调用 | 额度耗尽后的按量账单 |
 
-两点口径要先对齐。**Cursor 已并入 Grok Build**（2026 年 11 月）：新购按 Grok Build / The X Subscription 的公开档位（Plus $8、Premium $30、Super $100、Ultra $200 每月），存量 Cursor Pro $20 账户按原套餐继续；补全与 Agent 调用的计量边界不同，比较成本时要分开看。**Antigravity 也不是只有免费档**：Google 已公开个人免费版、Google AI Pro / Ultra 与企业方案，免费与付费的差别在额度刷新节奏、可用模型和超额方式，而不是“有没有付费档”。账号资格、地区限制与企业路线的细节见[Antigravity 资格排查](/start/google-antigravity-eligibility/)。
+两点口径要先对齐。**Cursor 已并入 Grok Build**（2026 年 11 月）：新购按 Grok Build / The X Subscription 的公开档位（Plus $8、Premium $30、Super $100、Ultra $200 每月），其中 Plus $8 不提供第三方模型，Premium $30 及以上才可以用预付余额按 API 价调用第三方模型；存量 Cursor Pro $20 账户保留原有用量池规则，不含这批新档位的第三方模型计费方式。补全与 Agent 调用的计量边界不同，比较成本时要分开看。**Antigravity 也不是只有免费档**：Google 已公开个人免费版、Google AI Pro / Ultra 与企业方案，免费与付费的差别在额度刷新节奏、可用模型和超额方式，而不是“有没有付费档”。账号资格、地区限制与企业路线的细节见[Antigravity 资格排查](/start/google-antigravity-eligibility/)。
 
 这张表解释了一个常见困惑：同样 $20，为什么有人一个月用不完，有人一周就见底。差别不在“用得多少”，而在“每次请求有多大”。让 Agent 读十几个文件再改三处，单次任务的 token 可能是普通问答的几十倍；而编辑器补全单次只处理几百个 token，却可能一天发上千次。**按消息条数比较订阅，结论一定是错的。**
 

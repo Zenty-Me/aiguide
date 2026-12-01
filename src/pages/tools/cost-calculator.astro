@@ -7,6 +7,7 @@ import {
   CALC_DEFAULTS,
   MODEL_PRESETS,
   describeBreakEvenLine,
+  describeHint,
   describeTier,
   estimate,
   formatCny,
@@ -103,7 +104,7 @@ const jsonLd = [
             <tr>
               <th scope="row" class="compare-plan">Grok Build（原 Cursor）<span>新购按 X Subscription</span></th>
               <td>$8 / $30 / $100 / $200 / 月</td>
-              <td>固定月费；第三方模型按 API 价另计</td>
+              <td>固定月费；$30 及以上档位可用预付余额按 API 价调用第三方模型</td>
               <td>每周共享额度池，补全不限量、Agent 调用扣池；存量 Cursor Pro $20 为老账户口径</td>
             </tr>
             <tr>
@@ -116,8 +117,9 @@ const jsonLd = [
         </table>
       </div>
       <p class="form-note">
-        以上为公开标价的参考口径，未计税费与地区差价。Cursor 已并入 Grok Build：新购按上面四档，存量
-        Cursor Pro $20 账户按原套餐继续；补全与 Agent 调用的计量边界不同，比较时分开看。以各厂商官方定价页为准，价格随官方调整变化。
+        以上为公开标价的参考口径，未计税费与地区差价。Cursor 已并入 Grok Build：新购按上面四档，其中
+        Plus $8 不含第三方模型，Premium $30 及以上才能用预付余额按 API 价调用第三方模型；存量 Cursor Pro
+        $20 账户保留原用量池规则。补全与 Agent 调用的计量边界不同，比较时分开看。以各厂商官方定价页为准，价格随官方调整变化。
       </p>
     </section>
 
@@ -287,13 +289,7 @@ const jsonLd = [
           }
         </div>
 
-        <p class="calc-hint" data-calc-hint="true">
-          {
-            initial.usd < 20
-              ? '当前用量低于最低一档订阅的价格，先确认订阅额度是否够用，再决定要不要为便利性付差价。'
-              : '当前 API 成本已超过最低一档订阅，重点比较额度撞墙的频率和超额后的真实时薪。'
-          }
-        </p>
+        <p class="calc-hint" data-calc-hint="true">{describeHint(initial.usd)}</p>
 
         <div class="calc-reads">
           <p class="form-note">把结果带回这几篇继续核对：</p>
@@ -322,6 +318,7 @@ const jsonLd = [
   import {
     MODEL_PRESETS,
     describeBreakEvenLine,
+    describeHint,
     describeTier,
     estimate,
     formatCny,
@@ -376,11 +373,7 @@ const jsonLd = [
           : '—';
       }
 
-      slot('hint').textContent = !result.ok
-        ? ''
-        : result.usd < 20
-          ? '当前用量低于最低一档订阅的价格，先确认订阅额度是否够用，再决定要不要为便利性付差价。'
-          : '当前 API 成本已超过最低一档订阅，重点比较额度撞墙的频率和超额后的真实时薪。';
+      slot('hint').textContent = result.ok ? describeHint(result.usd) : '';
     };
 
     presetField.addEventListener('change', () => {
