@@ -18,7 +18,7 @@ const jsonLd = [
 
 <BaseLayout
   title="搜索教程"
-  description="搜索 Zenty AI Guide 的全部教程全文：支持中文片段与英文关键词，可按 Codex、Claude Code、Agent、MCP、Skills、自动化筛选。"
+  description="搜索 Zenty AI Guide 的全部教程与起步指南全文：支持中文片段与英文关键词，可按 Codex、Claude Code、Agent、MCP、Skills、自动化与起步指南筛选。"
   jsonLd={jsonLd}
   noindex
 >
@@ -28,7 +28,7 @@ const jsonLd = [
     <header class="page-header">
       <h1 class="page-title">搜索教程</h1>
       <p class="page-lead">
-        索引包含全部已发布教程的正文。搜索在你的浏览器里完成，不会把关键词发送到服务器。
+        索引包含全部已发布教程与「起步」指南的正文。搜索在你的浏览器里完成，不会把关键词发送到服务器。
       </p>
     </header>
 
@@ -64,6 +64,10 @@ const jsonLd = [
           </label>
         ))
       }
+      <label class="chip">
+        <input type="checkbox" name="category" value="start" />
+        起步指南
+      </label>
     </fieldset>
 
     <section class="mt-10 max-w-3xl" aria-label="搜索结果">

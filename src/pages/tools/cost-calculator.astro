@@ -1,0 +1,487 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { SITE } from '../../consts';
+import { absolute, breadcrumbJsonLd } from '../../lib/seo';
+import { CALC_DEFAULTS, MODEL_PRESETS, estimate, formatCny, formatInt, formatUsd } from '../../lib/cost';
+
+const title = 'AI 订阅与 API 成本计算器';
+const description =
+  '把 ChatGPT、Claude、Cursor 的订阅月费与 API 按 token 计费放在同一张表里：填入你的调用量，估算每月成本，并算出 $20 / $100 / $200 三档订阅的盈亏点。';
+const path = '/tools/cost-calculator/';
+
+const preset = MODEL_PRESETS.find((item) => item.id === CALC_DEFAULTS.preset) ?? MODEL_PRESETS[0];
+const initial = estimate({
+  ...CALC_DEFAULTS,
+  priceIn: preset.priceIn,
+  priceOut: preset.priceOut,
+});
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: title,
+    url: absolute(path),
+    description,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any',
+    inLanguage: SITE.locale,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+  },
+  breadcrumbJsonLd([{ label: '首页', href: '/' }, { label: '成本计算器' }]),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+  <div class="shell">
+    <Breadcrumbs items={[{ label: '首页', href: '/' }, { label: '成本计算器' }]} />
+
+    <header class="page-header">
+      <p class="meta mono">工具 · 账号与计费</p>
+      <h1 class="page-title">{title}</h1>
+      <p class="page-lead">
+        订阅是固定月费，API 是按 token 的线性账单。同一份工作流，两种花法可能差出一个数量级；
+        把调用量代进下面的模型，先看数量级，再决定买哪一档。
+      </p>
+    </header>
+
+    <section aria-labelledby="plans-title">
+      <div class="section-head">
+        <h2 id="plans-title">官方月付方案的公开标价</h2>
+        <p>先看静态口径：下表不依赖 JavaScript，抓取与离线阅读都完整。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <caption class="visually-hidden">
+            主流 AI 编程订阅的公开月付标价与 API 按量计费口径
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">方案</th>
+              <th scope="col">公开标价</th>
+              <th scope="col">计费方式</th>
+              <th scope="col">额度怎么算</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" class="compare-plan">ChatGPT Plus<span>个人订阅</span></th>
+              <td>$20 / 月</td>
+              <td>固定月费</td>
+              <td>5 小时窗口叠加周额度，ChatGPT 与 Codex 共享同一份</td>
+            </tr>
+            <tr>
+              <th scope="row" class="compare-plan">ChatGPT Pro<span>$100 / $200 / $500 三档</span></th>
+              <td>$200 / 月（中档）</td>
+              <td>固定月费</td>
+              <td>周额度显著更高，Ultrafast 等能力随档位开放</td>
+            </tr>
+            <tr>
+              <th scope="row" class="compare-plan">Claude Pro<span>个人订阅</span></th>
+              <td>$20 / 月</td>
+              <td>固定月费</td>
+              <td>5 小时滚动窗口，窗口内消息数有上限</td>
+            </tr>
+            <tr>
+              <th scope="row" class="compare-plan">Claude Max<span>5x / 20x</span></th>
+              <td>$100 / $200 / 月</td>
+              <td>固定月费</td>
+              <td>同一窗口内更高的用量上限，适合全天候跑 Agent</td>
+            </tr>
+            <tr>
+              <th scope="row" class="compare-plan">Cursor Pro<span>编辑器订阅</span></th>
+              <td>$20 / 月</td>
+              <td>固定月费 + 额度</td>
+              <td>额度按请求类型扣减，用完后转按量或升档</td>
+            </tr>
+            <tr>
+              <th scope="row" class="compare-plan">API 按量<span>OpenAI / Anthropic / Google</span></th>
+              <td>按 token 计价，无月费</td>
+              <td>预付余额或绑卡扣款</td>
+              <td>输入与输出分开计价，缓存命中通常另算</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="form-note">
+        以上为公开标价的参考口径，未计税费与地区差价。以各厂商官方定价页为准，价格随官方调整变化。
+      </p>
+    </section>
+
+    <section class="calc" aria-labelledby="calc-title" data-calc="true">
+      <div class="section-head">
+        <h2 id="calc-title">按你的调用量估算</h2>
+        <p>改动任一输入都会立刻重算，不需要提交表单。</p>
+      </div>
+
+      <noscript>
+        <p class="notice">
+          交互计算需要浏览器启用 JavaScript。上方的官方标价表与订阅/API 的计费口径不受影响，可以直接对照阅读。
+        </p>
+      </noscript>
+
+      <form class="calc-form" aria-label="调用量参数">
+        <div class="calc-field">
+          <label for="calc-days">每月使用天数</label>
+          <input
+            class="field"
+            id="calc-days"
+            data-calc-days="true"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="31"
+            step="1"
+            value={CALC_DEFAULTS.days}
+          />
+        </div>
+        <div class="calc-field">
+          <label for="calc-requests">每日请求次数</label>
+          <input
+            class="field"
+            id="calc-requests"
+            data-calc-requests="true"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            value={CALC_DEFAULTS.requestsPerDay}
+          />
+        </div>
+        <div class="calc-field">
+          <label for="calc-input">平均单次输入 token</label>
+          <input
+            class="field"
+            id="calc-input"
+            data-calc-input="true"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="100"
+            value={CALC_DEFAULTS.inputTokens}
+          />
+        </div>
+        <div class="calc-field">
+          <label for="calc-output">平均单次输出 token</label>
+          <input
+            class="field"
+            id="calc-output"
+            data-calc-output="true"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="100"
+            value={CALC_DEFAULTS.outputTokens}
+          />
+        </div>
+        <div class="calc-field calc-field--wide">
+          <label for="calc-preset">模型计价预设</label>
+          <select class="field" id="calc-preset" data-calc-preset="true">
+            {
+              MODEL_PRESETS.map((item) => (
+                <option value={item.id} selected={item.id === preset.id}>
+                  {item.label}
+                </option>
+              ))
+            }
+          </select>
+        </div>
+        <div class="calc-field">
+          <label for="calc-price-in">输入单价（USD / 百万 token）</label>
+          <input
+            class="field"
+            id="calc-price-in"
+            data-calc-price-in="true"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            value={preset.priceIn}
+          />
+        </div>
+        <div class="calc-field">
+          <label for="calc-price-out">输出单价（USD / 百万 token）</label>
+          <input
+            class="field"
+            id="calc-price-out"
+            data-calc-price-out="true"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            value={preset.priceOut}
+          />
+        </div>
+        <div class="calc-field">
+          <label for="calc-fx">美元兑人民币汇率</label>
+          <input
+            class="field"
+            id="calc-fx"
+            data-calc-fx="true"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            value={CALC_DEFAULTS.fx}
+          />
+        </div>
+      </form>
+
+      <div class="calc-output" aria-live="polite">
+        <div class="calc-metrics">
+          <div class="calc-metric">
+            <span class="calc-metric-label">每月请求数</span>
+            <span class="calc-metric-value" data-calc-requests-out="true"
+              >{formatInt(initial.monthlyRequests)}</span
+            >
+          </div>
+          <div class="calc-metric">
+            <span class="calc-metric-label">每月输入 token</span>
+            <span class="calc-metric-value" data-calc-tokens-in="true"
+              >{formatInt(initial.tokensIn)}</span
+            >
+          </div>
+          <div class="calc-metric">
+            <span class="calc-metric-label">每月输出 token</span>
+            <span class="calc-metric-value" data-calc-tokens-out="true"
+              >{formatInt(initial.tokensOut)}</span
+            >
+          </div>
+          <div class="calc-metric">
+            <span class="calc-metric-label">预估 API 月成本</span>
+            <span class="calc-metric-value" data-calc-usd="true">{formatUsd(initial.usd)}</span>
+            <span class="calc-metric-sub" data-calc-cny="true">约 {formatCny(initial.cny)}</span>
+          </div>
+        </div>
+
+        <h3 class="calc-subtitle">与订阅档位的盈亏点</h3>
+        <div class="calc-tiers">
+          {
+            initial.tiers.map((tier) => (
+              <div class="calc-tier" data-calc-tier={String(tier.price)}>
+                <span class="calc-tier-name">${tier.price} / 月订阅</span>
+                <strong class="calc-tier-verdict" data-calc-tier-verdict="true">
+                  {tier.apiCheaper
+                    ? `API 比 $${tier.price} 订阅省 ${formatUsd(tier.deltaUsd)}`
+                    : `$${tier.price} 订阅比 API 省 ${formatUsd(tier.deltaUsd)}`}
+                </strong>
+                <span class="calc-tier-break" data-calc-tier-break="true">
+                  盈亏点约 {formatInt(tier.breakEvenRequests)} 次/月，你当前 {formatInt(
+                    initial.monthlyRequests,
+                  )} 次
+                </span>
+              </div>
+            ))
+          }
+        </div>
+
+        <p class="calc-hint" data-calc-hint="true">
+          {
+            initial.usd < 20
+              ? '当前用量低于最低一档订阅的价格，先确认订阅额度是否够用，再决定要不要为便利性付差价。'
+              : '当前 API 成本已超过最低一档订阅，重点比较额度撞墙的频率和超额后的真实时薪。'
+          }
+        </p>
+
+        <div class="calc-reads">
+          <p class="form-note">把结果带回这几篇继续核对：</p>
+          <ul>
+            <li>
+              <a class="text-link" href="/start/gpt-plus-vs-api/"
+                >ChatGPT Plus 与 API Key：两条计费路线怎么选</a
+              >
+            </li>
+            <li>
+              <a class="text-link" href="/start/cost-paths/">四种买法的真实成本：直订、代充、成品号与 API</a>
+            </li>
+            <li>
+              <a class="text-link" href="/start/chatgpt-plus-vs-pro/"
+                >ChatGPT Plus 与 Pro 怎么选：额度、点数与升级时机</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import { MODEL_PRESETS, estimate, formatCny, formatInt, formatUsd } from '../../lib/cost';
+
+  const container = document.querySelector<HTMLElement>('[data-calc]');
+  if (container) {
+    const root: HTMLElement = container;
+    const field = (name: string): HTMLInputElement =>
+      root.querySelector(`[data-calc-${name}]`) as HTMLInputElement;
+    const slot = (name: string): HTMLElement => root.querySelector(`[data-calc-${name}]`) as HTMLElement;
+    const presetField = field('preset') as unknown as HTMLSelectElement;
+    const priceIn = field('price-in');
+    const priceOut = field('price-out');
+    const readNumber = (name: string): number => {
+      const value = Number(field(name).value);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    };
+
+    const render = () => {
+      const result = estimate({
+        days: readNumber('days'),
+        requestsPerDay: readNumber('requests'),
+        inputTokens: readNumber('input'),
+        outputTokens: readNumber('output'),
+        priceIn: readNumber('price-in'),
+        priceOut: readNumber('price-out'),
+        fx: readNumber('fx'),
+      });
+
+      slot('requests-out').textContent = formatInt(result.monthlyRequests);
+      slot('tokens-in').textContent = formatInt(result.tokensIn);
+      slot('tokens-out').textContent = formatInt(result.tokensOut);
+      slot('usd').textContent = formatUsd(result.usd);
+      slot('cny').textContent = `约 ${formatCny(result.cny)}`;
+
+      for (const tier of result.tiers) {
+        const row = root.querySelector(`[data-calc-tier="${tier.price}"]`) as HTMLElement;
+        const verdict = tier.apiCheaper
+          ? `API 比 $${tier.price} 订阅省 ${formatUsd(tier.deltaUsd)}`
+          : `$${tier.price} 订阅比 API 省 ${formatUsd(tier.deltaUsd)}`;
+        (row.querySelector('[data-calc-tier-verdict]') as HTMLElement).textContent = verdict;
+        (row.querySelector('[data-calc-tier-break]') as HTMLElement).textContent =
+          `盈亏点约 ${formatInt(tier.breakEvenRequests)} 次/月，你当前 ${formatInt(result.monthlyRequests)} 次`;
+      }
+
+      slot('hint').textContent =
+        result.usd < 20
+          ? '当前用量低于最低一档订阅的价格，先确认订阅额度是否够用，再决定要不要为便利性付差价。'
+          : '当前 API 成本已超过最低一档订阅，重点比较额度撞墙的频率和超额后的真实时薪。';
+    };
+
+    presetField.addEventListener('change', () => {
+      const selected = MODEL_PRESETS.find((item) => item.id === presetField.value);
+      if (selected) {
+        priceIn.value = String(selected.priceIn);
+        priceOut.value = String(selected.priceOut);
+      }
+      render();
+    });
+
+    root.addEventListener('input', render);
+    render();
+  }
+</script>
+
+<style>
+  .calc {
+    margin-top: 3rem;
+  }
+  .calc-form {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    margin-top: 1.5rem;
+  }
+  .calc-field {
+    display: grid;
+    gap: 0.35rem;
+    align-content: start;
+  }
+  .calc-field label {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+  .calc-field--wide {
+    grid-column: span 2;
+  }
+  @media (max-width: 640px) {
+    .calc-field--wide {
+      grid-column: auto;
+    }
+  }
+  .calc-output {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .calc-metrics {
+    display: grid;
+    gap: 1rem 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  }
+  .calc-metric {
+    display: grid;
+    gap: 0.2rem;
+    align-content: start;
+  }
+  .calc-metric-label {
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  .calc-metric-value {
+    color: var(--ink);
+    font-family: var(--font-mono-stack);
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+  .calc-metric-sub {
+    color: var(--ink-soft);
+    font-family: var(--font-mono-stack);
+    font-size: 0.9375rem;
+  }
+  .calc-subtitle {
+    margin: 2rem 0 0.75rem;
+    font-size: 1rem;
+    letter-spacing: 0.01em;
+  }
+  .calc-tiers {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+  .calc-tier {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--surface);
+  }
+  .calc-tier-name {
+    color: var(--muted);
+    font-family: var(--font-mono-stack);
+    font-size: 0.8125rem;
+  }
+  .calc-tier-verdict {
+    color: var(--ink);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+  .calc-tier-break {
+    color: var(--ink-soft);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+  .calc-hint {
+    margin-top: 1.5rem;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.8;
+  }
+  .calc-reads {
+    margin-top: 1.5rem;
+  }
+  .calc-reads ul {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .calc-reads li {
+    line-height: 1.7;
+  }
+</style>

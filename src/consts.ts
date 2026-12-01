@@ -13,6 +13,8 @@ export interface ShopConfig {
   guideBody: string;
   catalogUrl?: string;
   catalogLabel?: string;
+  /** Per-guide static reference page on goods.subkit.cc, keyed by guide slug. */
+  guideCatalogMap?: Record<string, { url: string; label: string }>;
 }
 
 export const SITE = {
@@ -51,4 +53,25 @@ export function buildShopHref(slug: string): string {
 /** Catalog page on the store site: same UTM contract as the shop CTA. */
 export function buildCatalogHref(slug: string): string {
   return buildOutboundHref(SHOP.catalogUrl ?? '', slug);
+}
+
+/** Only the static goods host may be linked from guide pages. */
+export function isAllowedGoodsUrl(rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl);
+    return url.protocol === 'https:' && url.hostname === 'goods.subkit.cc';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Static price/protection page for one guide. Returns null when the guide has no
+ * entry or the configured URL leaves the goods.subkit.cc whitelist, so the
+ * component never renders an unvetted outbound link.
+ */
+export function buildGuideCatalogLink(slug: string): { href: string; label: string } | null {
+  const entry = SHOP.guideCatalogMap?.[slug];
+  if (!entry || !isAllowedGoodsUrl(entry.url)) return null;
+  return { href: buildOutboundHref(entry.url, slug), label: entry.label };
 }

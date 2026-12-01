@@ -193,16 +193,36 @@ const expectedRoutes = [
   '/rss.xml',
   '/robots.txt',
   '/search-index.json',
+  '/llms.txt',
   '/sitemap-index.xml',
   '/favicon.svg',
   '/og-default.png',
   '/start/index.html',
+  '/tools/cost-calculator/index.html',
   ...GUIDE_SLUGS.map((slug) => `/start/${slug}/index.html`),
   ...categoriesConfig.map((category) => `/categories/${category.slug}/index.html`),
   ...ARTICLE_IDS.map((id) => `/articles/${id}/index.html`),
 ];
 for (const route of expectedRoutes) {
   check(existsSync(join(dist, route)), `missing build output ${route}`);
+}
+
+// --- llms.txt ----------------------------------------------------------------
+const llmsTxt = await readFile(join(dist, 'llms.txt'), 'utf8');
+check(llmsTxt.length > 800, `llms.txt looks empty (${llmsTxt.length} chars)`);
+check(llmsTxt.includes(`# ${siteConfig.name}`), 'llms.txt missing site heading');
+check(llmsTxt.includes(SITE), 'llms.txt missing canonical site url');
+check(llmsTxt.includes(`${SITE}/about/#author`), 'llms.txt missing author entity');
+check(llmsTxt.includes(`${SITE}/tools/cost-calculator/`), 'llms.txt missing calculator entry');
+check(llmsTxt.includes(`${SITE}/rss.xml`), 'llms.txt missing rss entry');
+for (const category of categoriesConfig) {
+  check(llmsTxt.includes(`${SITE}/categories/${category.slug}/`), `llms.txt missing category ${category.slug}`);
+}
+for (const slug of GUIDE_SLUGS) {
+  check(llmsTxt.includes(`${SITE}/start/${slug}/`), `llms.txt missing guide ${slug}`);
+}
+for (const id of ARTICLE_IDS) {
+  check(llmsTxt.includes(`${SITE}/articles/${id}/`), `llms.txt missing article ${id}`);
 }
 
 // --- article content contract ------------------------------------------------
@@ -317,15 +337,42 @@ for (const [description, routes] of indexableDescriptions) {
 // --- search index ------------------------------------------------------------
 const searchIndex = JSON.parse(await readFile(join(dist, 'search-index.json'), 'utf8'));
 check(Array.isArray(searchIndex), 'search-index.json is not an array');
-check(searchIndex.length === ARTICLE_IDS.length, `search index has ${searchIndex.length} docs, expected ${ARTICLE_IDS.length}`);
-const indexedIds = new Set(searchIndex.map((doc) => doc.id));
-for (const id of ARTICLE_IDS) check(indexedIds.has(id), `search index missing ${id}`);
-check(indexedIds.size === ARTICLE_IDS.length, `search index has ${indexedIds.size} unique ids, expected ${ARTICLE_IDS.length}`);
+const expectedDocCount = ARTICLE_IDS.length + GUIDE_SLUGS.length;
 check(
-  [...indexedIds].every((id) => ARTICLE_IDS.includes(id)),
-  'search index contains ids that are not source articles',
-  [...indexedIds].filter((id) => !ARTICLE_IDS.includes(id)).join(', '),
+  searchIndex.length === expectedDocCount,
+  `search index has ${searchIndex.length} docs, expected ${expectedDocCount} (articles + start guides)`,
 );
+const articleDocs = searchIndex.filter((doc) => !String(doc.id).startsWith('guide-'));
+const guideDocs = searchIndex.filter((doc) => String(doc.id).startsWith('guide-'));
+check(
+  articleDocs.length === ARTICLE_IDS.length,
+  `search index has ${articleDocs.length} article docs, expected ${ARTICLE_IDS.length}`,
+);
+check(
+  guideDocs.length === GUIDE_SLUGS.length,
+  `search index has ${guideDocs.length} guide docs, expected ${GUIDE_SLUGS.length}`,
+);
+const indexedIds = new Set(articleDocs.map((doc) => doc.id));
+for (const id of ARTICLE_IDS) check(indexedIds.has(id), `search index missing ${id}`);
+check(indexedIds.size === ARTICLE_IDS.length, `search index has ${indexedIds.size} unique article ids, expected ${ARTICLE_IDS.length}`);
+const guideSlugsInIndex = guideDocs.map((doc) => doc.id.slice('guide-'.length));
+check(new Set(guideSlugsInIndex).size === GUIDE_SLUGS.length, 'search index has duplicate guide docs');
+for (const slug of GUIDE_SLUGS) {
+  check(guideSlugsInIndex.includes(slug), `search index missing start guide ${slug}`);
+}
+// Guides must be filterable as one group and render without undefined labels.
+for (const doc of guideDocs) {
+  const slug = doc.id.slice('guide-'.length);
+  check(GUIDE_SLUGS.includes(slug), `search index has unknown guide ${doc.id}`);
+  check(doc.url === `/start/${slug}/`, `search doc ${doc.id}: bad url ${doc.url}`);
+  check(doc.category === 'start', `search doc ${doc.id}: category should be start`);
+  check(doc.categoryName === '起步', `search doc ${doc.id}: categoryName should be 起步`);
+  check(doc.difficulty === '起步指南', `search doc ${doc.id}: difficulty should be 起步指南`);
+  check(
+    Array.isArray(doc.tags) && doc.tags.includes('起步'),
+    `search doc ${doc.id}: missing 起步 tag`,
+  );
+}
 // Fenced code is indexed on purpose (users search for commands), so runs like `###`
 // inside a shell `echo "### …"` are content, not residue. Assert Markdown syntax
 // that cannot survive as code text instead of banning `#`, `*` and backtick runs.
@@ -337,12 +384,14 @@ const markdownResidue = [
 ];
 for (const doc of searchIndex) {
   check(typeof doc.text === 'string' && doc.text.length > 400, `search doc ${doc.id}: body text too short`);
-  check(doc.url === `/articles/${doc.id}/`, `search doc ${doc.id}: bad url ${doc.url}`);
+  if (!String(doc.id).startsWith('guide-')) {
+    check(doc.url === `/articles/${doc.id}/`, `search doc ${doc.id}: bad url ${doc.url}`);
+  }
   for (const [label, pattern] of markdownResidue) {
     check(!pattern.test(doc.text), `search doc ${doc.id}: ${label} left in text`);
   }
 }
-const reviewDoc = searchIndex.find((doc) => doc.id === 'claude-code-review');
+const reviewDoc = articleDocs.find((doc) => doc.id === 'claude-code-review');
 check(Boolean(reviewDoc), 'search index missing claude-code-review');
 check(Boolean(reviewDoc?.text.includes('git diff HEAD')), 'claude-code-review: fenced code content dropped from index');
 check(
@@ -564,6 +613,47 @@ if (siteConfig.shop.enabled && catalogUrl) {
   );
 }
 check(!home.includes('subkit.cc'), 'home: commercial outbound link must not appear on the landing page');
+
+// --- guide catalog deep links (whitelisted goods.subkit.cc) -------------------
+const guideCatalogMap = siteConfig.shop.guideCatalogMap ?? {};
+if (siteConfig.shop.enabled) {
+  for (const slug of GUIDE_SLUGS) {
+    const guideHtml = htmlByPath.get(`/start/${slug}/index.html`) ?? '';
+    const entry = guideCatalogMap[slug];
+    check(Boolean(entry), `site.json shop.guideCatalogMap missing ${slug}`);
+    if (!entry) continue;
+    check(
+      /^https:\/\/goods\.subkit\.cc\//.test(entry.url),
+      `guideCatalogMap.${slug}: url must stay on goods.subkit.cc`,
+      entry.url,
+    );
+    check(guideHtml.includes(entry.url), `/start/${slug}/: missing catalog deep link ${entry.url}`);
+    const escaped = entry.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const anchor = guideHtml.match(new RegExp(`<a[^>]*href="${escaped}[^"]*"[^>]*>`))?.[0] ?? '';
+    check(Boolean(anchor), `/start/${slug}/: catalog deep link markup not found`);
+    if (anchor) {
+      check(anchor.includes('utm_source=aiguide'), `/start/${slug}/: catalog deep link missing utm_source`);
+      check(anchor.includes(`utm_campaign=${slug}`), `/start/${slug}/: catalog deep link missing utm_campaign`);
+      check(/target="_blank"/.test(anchor), `/start/${slug}/: catalog deep link must open a new tab`);
+      check(/rel="noopener nofollow"/.test(anchor), `/start/${slug}/: catalog deep link must be noopener nofollow`);
+    }
+  }
+}
+
+// Commercial outbound links stay inside /start/; content pages must stay clean.
+const commercialFreeRoutes = [
+  '/index.html',
+  '/tools/cost-calculator/index.html',
+  ...ARTICLE_IDS.map((id) => `/articles/${id}/index.html`),
+];
+for (const route of commercialFreeRoutes) {
+  const html = htmlByPath.get(route) ?? '';
+  check(!html.includes('subkit.cc'), `${route}: commercial outbound link must not appear`);
+}
+for (const id of ARTICLE_IDS) {
+  const html = htmlByPath.get(`/articles/${id}/index.html`) ?? '';
+  check(!html.includes('账号与代充咨询'), `/articles/${id}/: consultancy copy must not appear`);
+}
 
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) {

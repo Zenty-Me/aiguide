@@ -261,6 +261,43 @@ check(
   'search: failure panel should hide after a successful retry',
 );
 
+// --- search: start guides are indexed and filterable ------------------------
+await page.goto(`${BASE}/search/?q=${encodeURIComponent('代充')}`, { waitUntil: 'networkidle' });
+await waitForIndex();
+const chargingHrefs = await page
+  .locator('[data-search-results] li a')
+  .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+check(chargingHrefs.length > 0, 'search: 代充 should match start guides');
+check(
+  chargingHrefs.some((href) => href?.startsWith('/start/')),
+  'search: 代充 should surface a /start/ guide',
+  chargingHrefs.join(', '),
+);
+
+await page.goto(`${BASE}/search/`, { waitUntil: 'networkidle' });
+await waitForIndex();
+await page.fill('[data-search-input]', '凭据');
+const credentialAll = await countResults();
+const startChip = page.locator('label.chip').filter({ has: page.locator('input[value="start"]') });
+check((await startChip.count()) === 1, 'search: missing 起步指南 filter chip');
+await startChip.click();
+const credentialStart = await countResults();
+const startOnlyHrefs = await page
+  .locator('[data-search-results] li a')
+  .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+check(
+  credentialStart > 0 && credentialStart <= credentialAll,
+  `search: start chip should narrow 凭据 results (${credentialStart} of ${credentialAll})`,
+);
+check(
+  startOnlyHrefs.length > 0 && startOnlyHrefs.every((href) => href?.startsWith('/start/')),
+  'search: start chip should only return /start/ guides',
+  startOnlyHrefs.join(', '),
+);
+const guideMeta = await page.locator('[data-search-results] li').first().innerText();
+check(guideMeta.includes('起步指南'), 'search: guide results should show a 起步指南 label');
+await startChip.click();
+
 // --- article: TOC, copy, progress -------------------------------------------
 await page.goto(`${BASE}/articles/codex-first-task/`, { waitUntil: 'networkidle' });
 check((await page.locator('.toc-wrap a').count()) > 1, 'article: desktop TOC links missing');
@@ -296,10 +333,54 @@ check(progressWidth !== '0%', 'article: reading progress should advance on scrol
 await page.evaluate(() => window.scrollTo(0, 0));
 await page.screenshot({ path: join(shotsDir, 'article-desktop.png'), fullPage: false });
 
+// --- tool: static-first cost calculator ------------------------------------
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.goto(`${BASE}/tools/cost-calculator/`, { waitUntil: 'networkidle' });
+check((await page.locator('h1').count()) === 1, 'tool: exactly one h1');
+check((await page.title()).includes('成本计算器'), 'tool: title should name the calculator');
+const toolHtml = await page.content();
+check(!toolHtml.includes('astro-island'), 'tool: must not hydrate an island');
+check(toolHtml.includes('<noscript'), 'tool: missing noscript fallback');
+check(
+  (await page.locator('table.compare-table tbody tr').count()) >= 6,
+  'tool: reference table should list the mainstream plans',
+);
+const defaultUsd = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+check(/^\$\d/.test(defaultUsd), `tool: default estimate should render (${defaultUsd})`);
+await page.fill('[data-calc-requests]', '300');
+const raisedUsd = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+check(
+  raisedUsd !== defaultUsd,
+  `tool: raising daily requests should change the estimate (${defaultUsd} → ${raisedUsd})`,
+);
+const raisedTokens = ((await page.locator('[data-calc-tokens-in]').textContent()) ?? '').replace(/[^\d]/g, '');
+check(
+  raisedTokens === '39600000',
+  `tool: monthly input tokens should be 39,600,000 (got ${raisedTokens})`,
+);
+const tierVerdict = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-verdict]').textContent()) ?? '').trim();
+check(/API|订阅/.test(tierVerdict), 'tool: break-even verdict should render');
+await page.selectOption('[data-calc-preset]', 'light');
+const presetUsd = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+check(
+  presetUsd !== raisedUsd,
+  `tool: preset should reprice the estimate (${raisedUsd} → ${presetUsd})`,
+);
+await page.screenshot({ path: join(shotsDir, 'tool-cost-calculator.png'), fullPage: true });
+const toolOverflow1280 = await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+);
+check(toolOverflow1280 <= 1, `tool 1280px: horizontal overflow ${toolOverflow1280}px`);
+await page.goto(`${BASE}/start/chatgpt-plus-vs-pro/`, { waitUntil: 'networkidle' });
+const startOverflow1280 = await page.evaluate(
+  () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+);
+check(startOverflow1280 <= 1, `start guide 1280px: horizontal overflow ${startOverflow1280}px`);
+
 // --- mobile: nav + overflow at 390 and 320 ----------------------------------
 for (const width of [390, 320]) {
   await page.setViewportSize({ width, height: 780 });
-  for (const path of ['/', '/start/', '/start/account-types/', '/paths/', '/categories/', '/categories/mcp/', '/articles/', '/articles/mcp-boundaries/', '/articles/codex-windows-setup/', '/articles/automation-idempotency/', '/search/', '/about/', '/changelog/', '/404.html']) {
+  for (const path of ['/', '/start/', '/start/account-types/', '/start/chatgpt-plus-vs-pro/', '/tools/cost-calculator/', '/paths/', '/categories/', '/categories/mcp/', '/articles/', '/articles/mcp-boundaries/', '/articles/codex-windows-setup/', '/articles/automation-idempotency/', '/search/', '/about/', '/changelog/', '/404.html']) {
     await page.goto(`${BASE}${path}`, { waitUntil: 'networkidle' });
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

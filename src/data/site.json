@@ -19,6 +19,40 @@
     "guideTitle": "已经想清楚要哪一种了？",
     "guideBody": "这里只讲判断标准，不代办任何账号。如果你已经决定要开通，可以直接前往 SubKit 商店查看规格与价格；不确定该买哪种，先回到上面那张对照表。",
     "catalogUrl": "https://goods.subkit.cc/ai-account.html",
-    "catalogLabel": "查看 SubKit 全站套餐与核对价目表"
+    "catalogLabel": "查看 SubKit 全站套餐与核对价目表",
+    "guideCatalogMap": {
+      "account-types": {
+        "url": "https://goods.subkit.cc/ai-account.html",
+        "label": "查看 SubKit 全站路线与核对价目表"
+      },
+      "chatgpt-plus-vs-pro": {
+        "url": "https://goods.subkit.cc/chatgpt-pro.html",
+        "label": "查看 ChatGPT Plus / Pro 三档核对报价"
+      },
+      "claude-pro-limits": {
+        "url": "https://goods.subkit.cc/claude-pro.html",
+        "label": "查看 Claude Pro / Max 核对报价与交付说明"
+      },
+      "cost-paths": {
+        "url": "https://goods.subkit.cc/ai-account.html",
+        "label": "查看各路线参考价与核价日期"
+      },
+      "google-antigravity-eligibility": {
+        "url": "https://goods.subkit.cc/gmail.html",
+        "label": "查看谷歌邮箱、接码与首登协助规格"
+      },
+      "gpt-plus-vs-api": {
+        "url": "https://goods.subkit.cc/chatgpt-plus.html",
+        "label": "查看 ChatGPT Plus 与 Codex 点数参考价"
+      },
+      "monthly-vs-yearly": {
+        "url": "https://goods.subkit.cc/chatgpt-plus.html",
+        "label": "查看月卡与年卡参考价及质保边界"
+      },
+      "pick-a-seller": {
+        "url": "https://goods.subkit.cc/",
+        "label": "查看 SubKit 核价日期与售后边界说明"
+      }
+    }
   }
 }
