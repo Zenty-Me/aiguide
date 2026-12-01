@@ -1,4 +1,5 @@
 import siteData from './data/site.json';
+import { buildOutboundHref as buildHref, isAllowedGoodsUrl } from './lib/goods';
 
 export interface ShopConfig {
   enabled: boolean;
@@ -32,18 +33,7 @@ export const SHOP: ShopConfig = siteData.shop;
 
 /** Build an outbound URL while preserving any existing query params (such as `from`). */
 function buildOutboundHref(rawUrl: string, slug: string): string {
-  const raw = rawUrl.trim();
-  if (!raw) return '';
-  if (!SHOP.appendUtm) return raw;
-  try {
-    const target = new URL(raw);
-    if (SHOP.utmSource) target.searchParams.set('utm_source', SHOP.utmSource);
-    if (SHOP.utmMedium) target.searchParams.set('utm_medium', SHOP.utmMedium);
-    if (slug) target.searchParams.set('utm_campaign', slug);
-    return target.toString();
-  } catch {
-    return raw;
-  }
+  return buildHref(rawUrl, slug, SHOP);
 }
 
 export function buildShopHref(slug: string): string {
@@ -55,15 +45,7 @@ export function buildCatalogHref(slug: string): string {
   return buildOutboundHref(SHOP.catalogUrl ?? '', slug);
 }
 
-/** Only the static goods host may be linked from guide pages. */
-export function isAllowedGoodsUrl(rawUrl: string): boolean {
-  try {
-    const url = new URL(rawUrl);
-    return url.protocol === 'https:' && url.hostname === 'goods.subkit.cc';
-  } catch {
-    return false;
-  }
-}
+export { isAllowedGoodsUrl };
 
 /**
  * Static price/protection page for one guide. Returns null when the guide has no

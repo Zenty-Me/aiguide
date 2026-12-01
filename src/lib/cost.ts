@@ -28,6 +28,8 @@ export const CALC_DEFAULTS = {
   fx: 7.2,
 };
 
+export const TIER_PRICES = [20, 100, 200];
+
 export interface CostInput {
   days: number;
   requestsPerDay: number;
@@ -38,52 +40,144 @@ export interface CostInput {
   fx: number;
 }
 
+export type TierState = 'api-cheaper' | 'subscription-cheaper' | 'even';
+
 export interface TierComparison {
   price: number;
-  apiCheaper: boolean;
+  state: TierState;
+  /** Absolute gap between the API bill and this subscription. */
   deltaUsd: number;
-  /** Requests per month at which the API bill equals this subscription. */
-  breakEvenRequests: number;
+  /** Requests per month at which the API bill equals this plan; null when a request costs $0. */
+  breakEvenRequests: number | null;
 }
 
 export interface CostEstimate {
+  ok: boolean;
+  /** Validation message when ok is false; empty otherwise. */
+  error: string;
   monthlyRequests: number;
   tokensIn: number;
   tokensOut: number;
   usd: number;
-  cny: number;
+  /** null when the fx rate is unusable; the USD result still renders. */
+  cny: number | null;
+  fxHint: string;
   perRequestUsd: number;
   tiers: TierComparison[];
 }
 
-const nonNegative = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0);
+/** Chrome allows 1e308; caps keep every intermediate finite and readable. */
+const LIMITS = {
+  days: [1, 31] as const,
+  requests: [0, 100_000] as const,
+  tokens: [0, 10_000_000] as const,
+  price: [0, 100_000] as const,
+  fx: [0, 1_000] as const,
+};
 
-export function estimate(input: CostInput, tierPrices = [20, 100, 200]): CostEstimate {
-  const monthlyRequests = nonNegative(input.days) * nonNegative(input.requestsPerDay);
-  const tokensIn = monthlyRequests * nonNegative(input.inputTokens);
-  const tokensOut = monthlyRequests * nonNegative(input.outputTokens);
-  const usd =
-    (tokensIn / 1e6) * nonNegative(input.priceIn) + (tokensOut / 1e6) * nonNegative(input.priceOut);
-  const perRequestUsd = monthlyRequests > 0 ? usd / monthlyRequests : 0;
+const FX_HINT = '请填写大于 0 的汇率以换算人民币（当前只显示美元结果）';
+
+const within = (value: number, [min, max]: readonly [number, number]) =>
+  Number.isFinite(value) && value >= min && value <= max;
+
+const emptyEstimate = (error: string): CostEstimate => ({
+  ok: false,
+  error,
+  monthlyRequests: 0,
+  tokensIn: 0,
+  tokensOut: 0,
+  usd: 0,
+  cny: null,
+  fxHint: FX_HINT,
+  perRequestUsd: 0,
+  tiers: TIER_PRICES.map((price) => ({
+    price,
+    state: 'even' as TierState,
+    deltaUsd: 0,
+    breakEvenRequests: null,
+  })),
+});
+
+export function estimate(input: CostInput, tierPrices = TIER_PRICES): CostEstimate {
+  if (!within(input.days, LIMITS.days)) return emptyEstimate('每月使用天数需在 1 到 31 天之间');
+  if (!within(input.requestsPerDay, LIMITS.requests)) {
+    return emptyEstimate('每日请求次数需在 0 到 100000 之间');
+  }
+  if (!within(input.inputTokens, LIMITS.tokens) || !within(input.outputTokens, LIMITS.tokens)) {
+    return emptyEstimate('单次 token 数需在 0 到 1000 万之间');
+  }
+  if (!within(input.priceIn, LIMITS.price) || !within(input.priceOut, LIMITS.price)) {
+    return emptyEstimate('token 单价需在 0 到 100000 美元之间');
+  }
+
+  const monthlyRequests = input.days * input.requestsPerDay;
+  const tokensIn = monthlyRequests * input.inputTokens;
+  const tokensOut = monthlyRequests * input.outputTokens;
+  const usd = (tokensIn / 1e6) * input.priceIn + (tokensOut / 1e6) * input.priceOut;
+  // Per-request cost depends on tokens and prices only, never on how often you run it.
+  const perRequestUsd =
+    (input.inputTokens / 1e6) * input.priceIn + (input.outputTokens / 1e6) * input.priceOut;
+
+  if (
+    !Number.isFinite(monthlyRequests) ||
+    !Number.isFinite(tokensIn) ||
+    !Number.isFinite(tokensOut) ||
+    !Number.isFinite(usd) ||
+    !Number.isFinite(perRequestUsd)
+  ) {
+    return emptyEstimate('当前输入超出可计算范围，请调低用量或单价');
+  }
+
+  const fxValid = within(input.fx, LIMITS.fx) && input.fx > 0;
 
   return {
+    ok: true,
+    error: '',
     monthlyRequests,
     tokensIn,
     tokensOut,
     usd,
-    cny: usd * nonNegative(input.fx),
+    cny: fxValid ? usd * input.fx : null,
+    fxHint: FX_HINT,
     perRequestUsd,
-    tiers: tierPrices.map((price) => ({
-      price,
-      apiCheaper: usd < price,
-      deltaUsd: Math.abs(price - usd),
-      breakEvenRequests: perRequestUsd > 0 ? Math.floor(price / perRequestUsd) : 0,
-    })),
+    tiers: tierPrices.map((price) => {
+      const diff = usd - price;
+      const state: TierState =
+        Math.abs(diff) < 0.005 ? 'even' : diff < 0 ? 'api-cheaper' : 'subscription-cheaper';
+      return {
+        price,
+        state,
+        deltaUsd: Math.abs(diff),
+        breakEvenRequests: perRequestUsd > 0 ? Math.ceil(price / perRequestUsd) : null,
+      };
+    }),
   };
 }
 
 const integer = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
 
-export const formatInt = (value: number): string => integer.format(Math.round(value));
-export const formatUsd = (value: number): string => `$${value.toFixed(2)}`;
-export const formatCny = (value: number): string => `¥${value.toFixed(2)}`;
+export const formatInt = (value: number): string =>
+  Number.isFinite(value) ? integer.format(Math.round(value)) : '—';
+export const formatUsd = (value: number): string => (Number.isFinite(value) ? `$${value.toFixed(2)}` : '—');
+export const formatCny = (value: number): string => (Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—');
+
+/** Three-state verdict shared by the server-rendered HTML and the client script. */
+export function describeTier(tier: TierComparison): string {
+  if (tier.state === 'even') return `与 $${tier.price} 订阅基本持平`;
+  if (tier.state === 'api-cheaper') {
+    return `按量比 $${tier.price} 订阅约省 ${formatUsd(tier.deltaUsd)}`;
+  }
+  return `$${tier.price} 订阅比按量约省 ${formatUsd(tier.deltaUsd)}`;
+}
+
+export function describeBreakEven(tier: TierComparison): string {
+  return tier.breakEvenRequests === null
+    ? '当前单次费用为 $0，无有限盈亏平衡次数'
+    : `盈亏点约 ${formatInt(tier.breakEvenRequests)} 次/月`;
+}
+
+export function describeBreakEvenLine(tier: TierComparison, monthlyRequests: number): string {
+  return tier.breakEvenRequests === null
+    ? describeBreakEven(tier)
+    : `${describeBreakEven(tier)}，你当前 ${formatInt(monthlyRequests)} 次`;
+}

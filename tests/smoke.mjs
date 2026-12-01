@@ -210,19 +210,38 @@ for (const route of expectedRoutes) {
 // --- llms.txt ----------------------------------------------------------------
 const llmsTxt = await readFile(join(dist, 'llms.txt'), 'utf8');
 check(llmsTxt.length > 800, `llms.txt looks empty (${llmsTxt.length} chars)`);
-check(llmsTxt.includes(`# ${siteConfig.name}`), 'llms.txt missing site heading');
-check(llmsTxt.includes(SITE), 'llms.txt missing canonical site url');
-check(llmsTxt.includes(`${SITE}/about/#author`), 'llms.txt missing author entity');
-check(llmsTxt.includes(`${SITE}/tools/cost-calculator/`), 'llms.txt missing calculator entry');
-check(llmsTxt.includes(`${SITE}/rss.xml`), 'llms.txt missing rss entry');
+check(llmsTxt.startsWith(`# ${siteConfig.name}\n`), 'llms.txt must open with the site heading');
+const llmsPreamble = llmsTxt.split(/\n## /)[0];
+check(llmsPreamble.includes(`> ${siteConfig.description}`), 'llms.txt: description missing from the blockquote');
+check(llmsPreamble.includes(`${SITE}/about/#author`), 'llms.txt missing author entity in the blockquote');
+check(llmsPreamble.includes(SITE), 'llms.txt missing canonical site url');
+
+// Resource lines follow the llms.txt convention: `- [title](absolute url): note`.
+const llmsLinks = new Map();
+for (const line of llmsTxt.split('\n')) {
+  const match = line.trim().match(/^- \[([^\]]+)\]\((https?:\/\/[^)\s]+)\)(?::\s*(.+))?$/);
+  if (match) llmsLinks.set(match[2], { title: match[1], note: match[3] ?? '' });
+}
+const llmsResourceLines = llmsTxt.split('\n').filter((line) => /^[-*] /.test(line.trim()));
+check(
+  llmsResourceLines.length === llmsLinks.size,
+  `llms.txt: ${llmsResourceLines.length - llmsLinks.size} resource line(s) are not \`- [title](url)\` links`,
+  llmsResourceLines.find((line) => !/^- \[[^\]]+\]\(https?:/.test(line.trim())),
+);
+for (const path of ['/', '/paths/', '/categories/', '/start/', '/tools/cost-calculator/', '/rss.xml']) {
+  check(llmsLinks.has(`${SITE}${path}`), `llms.txt missing core entry ${path} as a markdown link`);
+}
 for (const category of categoriesConfig) {
-  check(llmsTxt.includes(`${SITE}/categories/${category.slug}/`), `llms.txt missing category ${category.slug}`);
+  check(
+    llmsLinks.has(`${SITE}/categories/${category.slug}/`),
+    `llms.txt missing category ${category.slug} as a markdown link`,
+  );
 }
 for (const slug of GUIDE_SLUGS) {
-  check(llmsTxt.includes(`${SITE}/start/${slug}/`), `llms.txt missing guide ${slug}`);
+  check(llmsLinks.has(`${SITE}/start/${slug}/`), `llms.txt missing guide ${slug} as a markdown link`);
 }
 for (const id of ARTICLE_IDS) {
-  check(llmsTxt.includes(`${SITE}/articles/${id}/`), `llms.txt missing article ${id}`);
+  check(llmsLinks.has(`${SITE}/articles/${id}/`), `llms.txt missing article ${id} as a markdown link`);
 }
 
 // --- article content contract ------------------------------------------------
@@ -381,6 +400,7 @@ const markdownResidue = [
   ['link or image syntax', /!?\[[^\]\n]{1,120}\]\([^)\n]{1,200}\)/],
   ['leading heading marker', /^\s{0,3}#{1,6}\s/],
   ['bold markers', /\*\*[^*\n]{1,80}\*\*/],
+  ['table separator', /\|?\s*:?-{3,}:?\s*\|\s*:?-{3,}/],
 ];
 for (const doc of searchIndex) {
   check(typeof doc.text === 'string' && doc.text.length > 400, `search doc ${doc.id}: body text too short`);
@@ -615,18 +635,28 @@ if (siteConfig.shop.enabled && catalogUrl) {
 check(!home.includes('subkit.cc'), 'home: commercial outbound link must not appear on the landing page');
 
 // --- guide catalog deep links (whitelisted goods.subkit.cc) -------------------
+// The map is optional per guide: CMS editors may publish a guide with no vetted
+// commercial page, and that guide must simply render without the second button.
 const guideCatalogMap = siteConfig.shop.guideCatalogMap ?? {};
+for (const [slug, entry] of Object.entries(guideCatalogMap)) {
+  if (!GUIDE_SLUGS.includes(slug)) continue;
+  check(
+    /^https:\/\/goods\.subkit\.cc\//.test(entry.url),
+    `guideCatalogMap.${slug}: url must stay on goods.subkit.cc`,
+    entry.url,
+  );
+}
 if (siteConfig.shop.enabled) {
   for (const slug of GUIDE_SLUGS) {
     const guideHtml = htmlByPath.get(`/start/${slug}/index.html`) ?? '';
     const entry = guideCatalogMap[slug];
-    check(Boolean(entry), `site.json shop.guideCatalogMap missing ${slug}`);
-    if (!entry) continue;
-    check(
-      /^https:\/\/goods\.subkit\.cc\//.test(entry.url),
-      `guideCatalogMap.${slug}: url must stay on goods.subkit.cc`,
-      entry.url,
-    );
+    if (!entry) {
+      check(
+        !guideHtml.includes('data-guide-catalog'),
+        `/start/${slug}/: no guideCatalogMap entry, but a catalog button was rendered`,
+      );
+      continue;
+    }
     check(guideHtml.includes(entry.url), `/start/${slug}/: missing catalog deep link ${entry.url}`);
     const escaped = entry.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const anchor = guideHtml.match(new RegExp(`<a[^>]*href="${escaped}[^"]*"[^>]*>`))?.[0] ?? '';
@@ -639,6 +669,43 @@ if (siteConfig.shop.enabled) {
     }
   }
 }
+
+// Whitelist behaviour itself, independent of what site.json happens to contain.
+const { isAllowedGoodsUrl, buildOutboundHref } = await import('../src/lib/goods.ts');
+for (const allowed of [
+  'https://goods.subkit.cc/',
+  'https://goods.subkit.cc/chatgpt-plus.html',
+  'https://goods.subkit.cc/ai-account.html?variant=plus#price',
+]) {
+  check(isAllowedGoodsUrl(allowed), `goods whitelist should allow ${allowed}`);
+}
+for (const rejected of [
+  'http://goods.subkit.cc/chatgpt-plus.html',
+  'https://goods.subkit.cc:8443/chatgpt-plus.html',
+  'https://user:pass@goods.subkit.cc/chatgpt-plus.html',
+  'https://goods.subkit.cc/../etc/passwd',
+  'https://goods.subkit.cc/%2e%2e/admin.html',
+  'https://goods.subkit.cc/\\evil.html',
+  'https://goods.subkit.cc/chatgpt-plus.html\nSet-Cookie: x=1',
+  'https://goods.subkit.cc/scripts/evil.html',
+  'https://goods.subkit.cc/chatgpt-plus.php',
+  'https://evil-goods.subkit.cc/chatgpt-plus.html',
+  'https://goods.subkit.cc.evil.test/chatgpt-plus.html',
+  'javascript:alert(1)',
+  '',
+]) {
+  check(!isAllowedGoodsUrl(rejected), `goods whitelist must reject ${JSON.stringify(rejected)}`);
+}
+const taggedHref = buildOutboundHref('https://goods.subkit.cc/chatgpt-plus.html?from=guide#plans', 'pick-a-seller', {
+  appendUtm: true,
+  utmSource: 'aiguide',
+  utmMedium: 'referral',
+});
+const taggedUrl = new URL(taggedHref);
+check(taggedUrl.searchParams.get('from') === 'guide', 'buildOutboundHref dropped an existing query param');
+check(taggedUrl.searchParams.get('utm_source') === 'aiguide', 'buildOutboundHref missing utm_source');
+check(taggedUrl.searchParams.get('utm_campaign') === 'pick-a-seller', 'buildOutboundHref missing utm_campaign');
+check(taggedUrl.hash === '#plans', 'buildOutboundHref dropped the hash');
 
 // Commercial outbound links stay inside /start/; content pages must stay clean.
 const commercialFreeRoutes = [

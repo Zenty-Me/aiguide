@@ -366,6 +366,44 @@ check(
   presetUsd !== raisedUsd,
   `tool: preset should reprice the estimate (${raisedUsd} → ${presetUsd})`,
 );
+
+// Edge cases: a zero-request month still has a well-defined per-request cost,
+// absurd magnitudes must explain themselves instead of printing Infinity, and
+// a cleared exchange rate must drop the CNY amount rather than show ¥0.
+await page.selectOption('[data-calc-preset]', 'daily');
+await page.fill('[data-calc-days]', '22');
+await page.fill('[data-calc-input]', '6000');
+await page.fill('[data-calc-output]', '1500');
+await page.fill('[data-calc-requests]', '0');
+const zeroUsd = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+check(zeroUsd === '$0.00', `tool: zero requests should cost $0.00 (got ${zeroUsd})`);
+const zeroBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(zeroBreak.includes('889'), `tool: $20 break-even should stay 889 requests at zero usage (got ${zeroBreak})`);
+await page.fill('[data-calc-requests]', '1e308');
+const overflowError = page.locator('[data-calc-error]');
+check(await overflowError.isVisible(), 'tool: absurd usage should show a validation message');
+check(
+  ((await overflowError.textContent()) ?? '').trim().length > 0 &&
+    !(await page.content()).includes('Infinity'),
+  'tool: validation message must replace Infinity in the output',
+);
+await page.fill('[data-calc-requests]', '30');
+await page.fill('[data-calc-fx]', '');
+const cnyless = ((await page.locator('[data-calc-cny]').textContent()) ?? '').trim();
+check(
+  cnyless.includes('汇率') && !cnyless.includes('¥0'),
+  `tool: clearing the rate should explain the missing CNY value (got ${cnyless})`,
+);
+const usdAfterFx = ((await page.locator('[data-calc-usd]').textContent()) ?? '').trim();
+check(/^\$\d/.test(usdAfterFx), `tool: USD estimate should survive a missing rate (got ${usdAfterFx})`);
+await page.fill('[data-calc-fx]', '7.2');
+await page.fill('[data-calc-input]', '1e9');
+check(
+  await overflowError.isVisible(),
+  'tool: token counts above the cap should show a validation message',
+);
+await page.fill('[data-calc-input]', '6000');
+check(!(await overflowError.isVisible()), 'tool: valid input should clear the validation message');
 await page.screenshot({ path: join(shotsDir, 'tool-cost-calculator.png'), fullPage: true });
 const toolOverflow1280 = await page.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

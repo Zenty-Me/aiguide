@@ -3,7 +3,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { SITE } from '../../consts';
 import { absolute, breadcrumbJsonLd } from '../../lib/seo';
-import { CALC_DEFAULTS, MODEL_PRESETS, estimate, formatCny, formatInt, formatUsd } from '../../lib/cost';
+import {
+  CALC_DEFAULTS,
+  MODEL_PRESETS,
+  describeBreakEvenLine,
+  describeTier,
+  estimate,
+  formatCny,
+  formatInt,
+  formatUsd,
+} from '../../lib/cost';
 
 const title = 'AI 订阅与 API 成本计算器';
 const description =
@@ -92,10 +101,10 @@ const jsonLd = [
               <td>同一窗口内更高的用量上限，适合全天候跑 Agent</td>
             </tr>
             <tr>
-              <th scope="row" class="compare-plan">Cursor Pro<span>编辑器订阅</span></th>
-              <td>$20 / 月</td>
-              <td>固定月费 + 额度</td>
-              <td>额度按请求类型扣减，用完后转按量或升档</td>
+              <th scope="row" class="compare-plan">Grok Build（原 Cursor）<span>新购按 X Subscription</span></th>
+              <td>$8 / $30 / $100 / $200 / 月</td>
+              <td>固定月费；第三方模型按 API 价另计</td>
+              <td>每周共享额度池，补全不限量、Agent 调用扣池；存量 Cursor Pro $20 为老账户口径</td>
             </tr>
             <tr>
               <th scope="row" class="compare-plan">API 按量<span>OpenAI / Anthropic / Google</span></th>
@@ -107,7 +116,8 @@ const jsonLd = [
         </table>
       </div>
       <p class="form-note">
-        以上为公开标价的参考口径，未计税费与地区差价。以各厂商官方定价页为准，价格随官方调整变化。
+        以上为公开标价的参考口径，未计税费与地区差价。Cursor 已并入 Grok Build：新购按上面四档，存量
+        Cursor Pro $20 账户按原套餐继续；补全与 Agent 调用的计量边界不同，比较时分开看。以各厂商官方定价页为准，价格随官方调整变化。
       </p>
     </section>
 
@@ -231,6 +241,7 @@ const jsonLd = [
       </form>
 
       <div class="calc-output" aria-live="polite">
+        <p class="calc-error" data-calc-error="true" hidden></p>
         <div class="calc-metrics">
           <div class="calc-metric">
             <span class="calc-metric-label">每月请求数</span>
@@ -253,7 +264,9 @@ const jsonLd = [
           <div class="calc-metric">
             <span class="calc-metric-label">预估 API 月成本</span>
             <span class="calc-metric-value" data-calc-usd="true">{formatUsd(initial.usd)}</span>
-            <span class="calc-metric-sub" data-calc-cny="true">约 {formatCny(initial.cny)}</span>
+            <span class="calc-metric-sub" data-calc-cny="true"
+              >{initial.cny === null ? initial.fxHint : `约 ${formatCny(initial.cny)}`}</span
+            >
           </div>
         </div>
 
@@ -264,14 +277,10 @@ const jsonLd = [
               <div class="calc-tier" data-calc-tier={String(tier.price)}>
                 <span class="calc-tier-name">${tier.price} / 月订阅</span>
                 <strong class="calc-tier-verdict" data-calc-tier-verdict="true">
-                  {tier.apiCheaper
-                    ? `API 比 $${tier.price} 订阅省 ${formatUsd(tier.deltaUsd)}`
-                    : `$${tier.price} 订阅比 API 省 ${formatUsd(tier.deltaUsd)}`}
+                  {describeTier(tier)}
                 </strong>
                 <span class="calc-tier-break" data-calc-tier-break="true">
-                  盈亏点约 {formatInt(tier.breakEvenRequests)} 次/月，你当前 {formatInt(
-                    initial.monthlyRequests,
-                  )} 次
+                  {describeBreakEvenLine(tier, initial.monthlyRequests)}
                 </span>
               </div>
             ))
@@ -310,7 +319,15 @@ const jsonLd = [
 </BaseLayout>
 
 <script>
-  import { MODEL_PRESETS, estimate, formatCny, formatInt, formatUsd } from '../../lib/cost';
+  import {
+    MODEL_PRESETS,
+    describeBreakEvenLine,
+    describeTier,
+    estimate,
+    formatCny,
+    formatInt,
+    formatUsd,
+  } from '../../lib/cost';
 
   const container = document.querySelector<HTMLElement>('[data-calc]');
   if (container) {
@@ -321,10 +338,9 @@ const jsonLd = [
     const presetField = field('preset') as unknown as HTMLSelectElement;
     const priceIn = field('price-in');
     const priceOut = field('price-out');
-    const readNumber = (name: string): number => {
-      const value = Number(field(name).value);
-      return Number.isFinite(value) && value > 0 ? value : 0;
-    };
+    const errorSlot = slot('error');
+    // Empty input reads as 0; estimate() decides whether that is valid or an error.
+    const readNumber = (name: string): number => Number(field(name).value || 0);
 
     const render = () => {
       const result = estimate({
@@ -337,24 +353,32 @@ const jsonLd = [
         fx: readNumber('fx'),
       });
 
-      slot('requests-out').textContent = formatInt(result.monthlyRequests);
-      slot('tokens-in').textContent = formatInt(result.tokensIn);
-      slot('tokens-out').textContent = formatInt(result.tokensOut);
-      slot('usd').textContent = formatUsd(result.usd);
-      slot('cny').textContent = `约 ${formatCny(result.cny)}`;
+      errorSlot.hidden = result.ok;
+      errorSlot.textContent = result.error;
+
+      slot('requests-out').textContent = result.ok ? formatInt(result.monthlyRequests) : '—';
+      slot('tokens-in').textContent = result.ok ? formatInt(result.tokensIn) : '—';
+      slot('tokens-out').textContent = result.ok ? formatInt(result.tokensOut) : '—';
+      slot('usd').textContent = result.ok ? formatUsd(result.usd) : '—';
+      slot('cny').textContent = !result.ok
+        ? '—'
+        : result.cny === null
+          ? result.fxHint
+          : `约 ${formatCny(result.cny)}`;
 
       for (const tier of result.tiers) {
         const row = root.querySelector(`[data-calc-tier="${tier.price}"]`) as HTMLElement;
-        const verdict = tier.apiCheaper
-          ? `API 比 $${tier.price} 订阅省 ${formatUsd(tier.deltaUsd)}`
-          : `$${tier.price} 订阅比 API 省 ${formatUsd(tier.deltaUsd)}`;
-        (row.querySelector('[data-calc-tier-verdict]') as HTMLElement).textContent = verdict;
-        (row.querySelector('[data-calc-tier-break]') as HTMLElement).textContent =
-          `盈亏点约 ${formatInt(tier.breakEvenRequests)} 次/月，你当前 ${formatInt(result.monthlyRequests)} 次`;
+        (row.querySelector('[data-calc-tier-verdict]') as HTMLElement).textContent = result.ok
+          ? describeTier(tier)
+          : '—';
+        (row.querySelector('[data-calc-tier-break]') as HTMLElement).textContent = result.ok
+          ? describeBreakEvenLine(tier, result.monthlyRequests)
+          : '—';
       }
 
-      slot('hint').textContent =
-        result.usd < 20
+      slot('hint').textContent = !result.ok
+        ? ''
+        : result.usd < 20
           ? '当前用量低于最低一档订阅的价格，先确认订阅额度是否够用，再决定要不要为便利性付差价。'
           : '当前 API 成本已超过最低一档订阅，重点比较额度撞墙的频率和超额后的真实时薪。';
     };
@@ -405,6 +429,15 @@ const jsonLd = [
     margin-top: 2rem;
     padding-top: 1.5rem;
     border-top: 1px solid var(--line-strong);
+  }
+  .calc-error {
+    margin: 0 0 1rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.25rem;
+    color: var(--ink);
+    font-size: 0.875rem;
+    line-height: 1.6;
   }
   .calc-metrics {
     display: grid;
