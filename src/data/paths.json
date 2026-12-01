@@ -11,7 +11,9 @@
       { "id": "codex-debugging-tests", "label": "调试与测试：先复现失败再改代码" },
       { "id": "codex-project-context", "label": "项目上下文：AGENTS.md 与配置边界" },
       { "id": "codex-noninteractive", "label": "非交互运行：codex exec 与结构化输出" },
-      { "id": "codex-worktrees", "label": "worktree：隔开两条并行改动" }
+      { "id": "codex-worktrees", "label": "worktree：隔开两条并行改动" },
+      { "id": "codex-quota-credits-reset", "label": "额度与点数：窗口、重置规则与 Credits 边界" },
+      { "id": "codex-account-switch-troubleshooting", "label": "切号与排错：保留本地配置、分清四层登录报错" }
     ]
   },
   {
