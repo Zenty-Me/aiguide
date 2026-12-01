@@ -10,7 +10,7 @@
   "shop": {
     "enabled": true,
     "url": "https://subkit.cc",
-    "label": "前往 SubKit 商店选购",
+    "label": "前往 SubKit 商店（subkit.cc）",
     "appendUtm": true,
     "utmSource": "aiguide",
     "utmMedium": "referral",
