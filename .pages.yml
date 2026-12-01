@@ -236,6 +236,15 @@ content:
           - name: guideBody
             label: 起步页文末提示正文
             type: text
+          - name: catalogUrl
+            label: 全站套餐目录地址（起步页对照表下方）
+            type: string
+            required: false
+            description: 留空则不展示目录链接；启用渠道外链关闭时同样不展示。
+          - name: catalogLabel
+            label: 目录链接文案
+            type: string
+            required: false
 
   - name: categories
     label: 主题分类

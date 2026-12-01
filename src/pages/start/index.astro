@@ -2,12 +2,13 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { getCollection } from 'astro:content';
-import { SITE, SHOP, buildShopHref } from '../../consts';
+import { SITE, SHOP, buildShopHref, buildCatalogHref } from '../../consts';
 import { readingMinutes } from '../../lib/articles';
 import { breadcrumbJsonLd, absolute } from '../../lib/seo';
 
 const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
 const shopHref = SHOP.enabled && SHOP.url ? buildShopHref('start-index') : '';
+const catalogHref = SHOP.enabled && SHOP.catalogUrl ? buildCatalogHref('start-table') : '';
 
 const crumbs = [{ label: '首页', href: '/' }, { label: '起步' }];
 
@@ -120,6 +121,21 @@ const jsonLd: Record<string, unknown>[] = [
               </tbody>
             </table>
           </div>
+
+          {catalogHref && (
+            <p class="mt-4 text-sm leading-7 text-muted">
+              表里只比较路线，具体规格和当次价格以渠道目录为准：
+              <a
+                class="text-link"
+                href={catalogHref}
+                target="_blank"
+                rel="noopener nofollow"
+              >
+                {SHOP.catalogLabel ?? '查看全站套餐与价目表'}
+                <span class="arrow" aria-hidden="true">↗</span>
+              </a>
+            </p>
+          )}
         </section>
 
         <section class="mt-12" aria-labelledby="guides-title">

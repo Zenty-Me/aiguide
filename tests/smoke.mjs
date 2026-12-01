@@ -437,6 +437,22 @@ for (const anchor of routeAnchors) {
 const homeArticleLinks = [...home.matchAll(/href="\/articles\/[^"]+\/"/g)].length;
 check(homeArticleLinks < ARTICLE_IDS.length, `home should preview routes, not list all ${ARTICLE_IDS.length} articles`);
 
+// --- three-site catalog bridge -----------------------------------------------
+const startIndex = htmlByPath.get('/start/index.html') ?? '';
+const catalogUrl = siteConfig.shop.catalogUrl ?? '';
+if (siteConfig.shop.enabled && catalogUrl) {
+  check(startIndex.includes(catalogUrl), '/start/: missing catalog link from site.json shop.catalogUrl');
+  check(startIndex.includes('utm_source=aiguide'), '/start/: catalog link missing utm_source=aiguide');
+  const catalogAnchor =
+    startIndex.match(new RegExp(`<a[^>]*href="${catalogUrl}[^"]*"[^>]*>`))?.[0] ?? '';
+  check(Boolean(catalogAnchor), '/start/: catalog link markup not found');
+  check(
+    /rel="noopener nofollow"/.test(catalogAnchor) && /target="_blank"/.test(catalogAnchor),
+    '/start/: catalog link must open in a new tab with rel="noopener nofollow"',
+  );
+}
+check(!home.includes('subkit.cc'), 'home: commercial outbound link must not appear on the landing page');
+
 console.log(`\n${checks - failures}/${checks} checks passed`);
 if (failures > 0) {
   console.error(`${failures} failure(s)`);

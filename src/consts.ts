@@ -11,6 +11,8 @@ export interface ShopConfig {
   articleBody: string;
   guideTitle: string;
   guideBody: string;
+  catalogUrl?: string;
+  catalogLabel?: string;
 }
 
 export const SITE = {
@@ -26,9 +28,9 @@ export const SITE = {
 
 export const SHOP: ShopConfig = siteData.shop;
 
-/** Build outbound shop URL while preserving any existing query params (such as `from`). */
-export function buildShopHref(slug: string): string {
-  const raw = SHOP.url.trim();
+/** Build an outbound URL while preserving any existing query params (such as `from`). */
+function buildOutboundHref(rawUrl: string, slug: string): string {
+  const raw = rawUrl.trim();
   if (!raw) return '';
   if (!SHOP.appendUtm) return raw;
   try {
@@ -40,4 +42,13 @@ export function buildShopHref(slug: string): string {
   } catch {
     return raw;
   }
+}
+
+export function buildShopHref(slug: string): string {
+  return buildOutboundHref(SHOP.url, slug);
+}
+
+/** Catalog page on the store site: same UTM contract as the shop CTA. */
+export function buildCatalogHref(slug: string): string {
+  return buildOutboundHref(SHOP.catalogUrl ?? '', slug);
 }
