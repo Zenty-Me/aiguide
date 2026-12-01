@@ -1,5 +1,5 @@
 ---
-title: "ChatGPT Plus 与 Pro 怎么选：Codex 额度、点数续用与升级时机"
+title: "ChatGPT Plus 与 Pro 怎么选：额度、点数与升级时机"
 description: "把 ChatGPT Plus、Plus 加购 Credits 点数、Pro 100/200/500 与 API 按量放在同一张决策表里，讲清 5 小时与周限结构差异，以及什么时候该加点数、什么时候该升档。"
 kicker: "档位对比"
 order: 7
