@@ -6,7 +6,9 @@ import { SITE, SHOP, buildShopHref, buildCatalogHref } from '../../consts';
 import { readingMinutes } from '../../lib/articles';
 import { breadcrumbJsonLd, absolute } from '../../lib/seo';
 
-const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+const guides = (await getCollection('guides')).sort(
+  (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
+);
 const shopHref = SHOP.enabled && SHOP.url ? buildShopHref('start-index') : '';
 const catalogHref = SHOP.enabled && SHOP.catalogUrl ? buildCatalogHref('start-table') : '';
 

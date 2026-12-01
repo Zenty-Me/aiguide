@@ -14,6 +14,10 @@ content:
     type: collection
     path: src/content/articles
     format: yaml-frontmatter
+    subfolders: false
+    operations:
+      delete: false
+      rename: false
     filename:
       template: "{primary}.md"
       field: create
@@ -29,10 +33,12 @@ content:
         label: 标题
         type: string
         required: true
+        description: 新建时请把右上角文件名改为英文小写和短横线，如 codex-tips.md；文件名就是文章网址，保存后不要改。
       - name: description
         label: 摘要描述
         type: text
         required: true
+        description: 一两句话说明这篇解决什么问题，会出现在列表、搜索结果和分享卡片里。
       - name: category
         label: 所属分类
         type: select
@@ -55,6 +61,7 @@ content:
         label: 排序（越小越靠前）
         type: number
         required: true
+        description: 允许和其他文章相同；相同时按文件名排序，顺序仍然稳定。
       - name: publishedAt
         label: 发布日期
         type: date
@@ -66,6 +73,7 @@ content:
         type: date
         options:
           format: yyyy-MM-dd
+        description: 只在实质修订正文时改；不要早于发布日期，错日期会导致发布检查失败。
       - name: tags
         label: 标签
         type: string
@@ -76,9 +84,11 @@ content:
       - name: setupNote
         label: 文末显示「账号与额度」提示
         type: boolean
+        description: 只在需要付费账号或额度才能跟做的实操文里开启，纯概念文不要开。
       - name: faq
         label: 常见问题（FAQ）
         type: object
+        description: 可选。填了才在页面上展示并输出 FAQ 结构化数据；留空不影响发布。
         list:
           collapsible:
             collapsed: true
@@ -104,6 +114,10 @@ content:
     type: collection
     path: src/content/guides
     format: yaml-frontmatter
+    subfolders: false
+    operations:
+      delete: false
+      rename: false
     filename:
       template: "{primary}.md"
       field: create
@@ -119,10 +133,12 @@ content:
         label: 标题
         type: string
         required: true
+        description: 新建时请把右上角文件名改为英文小写和短横线，如 account-types.md；文件名就是网址，保存后不要改。
       - name: description
         label: 摘要描述
         type: text
         required: true
+        description: 一两句话说明这篇解决什么账务问题，会出现在列表、搜索和分享卡片里。
       - name: kicker
         label: 眉标
         type: string
@@ -131,15 +147,18 @@ content:
         label: 排序
         type: number
         required: true
+        description: 允许和其他指南相同；相同时按文件名排序，顺序仍然稳定。
       - name: updatedAt
         label: 更新日期
         type: date
         required: true
         options:
           format: yyyy-MM-dd
+        description: 只在实质修订正文时改，保持真实日期。
       - name: faq
         label: 常见问题（FAQ）
         type: object
+        description: 可选。填了才在页面上展示并输出 FAQ 结构化数据；留空不影响发布。
         list:
           collapsible:
             collapsed: true
@@ -188,6 +207,7 @@ content:
         label: 站点主域名
         type: string
         required: true
+        description: 用于 sitemap、分享图和 IndexNow。改之前先确认新域名已解析并能访问，不要随意修改。
       - name: locale
         label: 语言代码
         type: string
@@ -259,6 +279,7 @@ content:
         label: 路由标识（Slug）
         type: string
         required: true
+        description: 分类网址的一部分，必须和文章的「所属分类」选项一一对应。改 slug 需要同时改文章，不要随意修改。
       - name: name
         label: 分类名称
         type: string
@@ -345,3 +366,13 @@ content:
         label: 变更条目
         type: text
         list: true
+
+actions:
+  - name: deploy
+    label: 重新生成并发布站点
+    workflow: deploy.yml
+    ref: main
+    confirm:
+      title: 重新发布站点
+      message: 将重新生成全部页面与分享图，并发布到线上且推送 IndexNow。
+      button: 立即发布

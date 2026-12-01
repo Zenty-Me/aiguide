@@ -14,7 +14,7 @@ import { ogImageFor } from '../../lib/og';
 export const getStaticPaths = (async () => {
   const guides = await getCollection('guides');
   return guides
-    .sort((a, b) => a.data.order - b.data.order)
+    .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id))
     .map((guide) => ({
       params: { slug: guide.id },
       props: { guide },
@@ -22,7 +22,9 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { guide } = Astro.props;
-const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+const guides = (await getCollection('guides')).sort(
+  (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
+);
 const { Content, headings } = await render(guide);
 
 const { title, description, kicker, updatedAt, faq } = guide.data;

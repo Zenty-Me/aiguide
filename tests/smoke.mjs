@@ -3,6 +3,8 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
+import { assertValidSlugFilename, readFrontmatter } from '../scripts/frontmatter.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -35,18 +37,52 @@ function check(condition, message, detail = '') {
 check(ARTICLE_IDS.length >= 36, `expected at least 36 source articles, found ${ARTICLE_IDS.length}`);
 check(GUIDE_SLUGS.length >= 3, `expected at least 3 start guides, found ${GUIDE_SLUGS.length}`);
 
-// Read dates from source frontmatter so sitemap/lastmod checks do not trust build output.
+function checkDate(file, label, value, required) {
+  if (value === undefined || value === null || value === '') {
+    check(!required, `${file}: missing ${label}`);
+    return false;
+  }
+  const iso = `${value}T00:00:00Z`;
+  const valid =
+    /^\d{4}-\d{2}-\d{2}$/.test(String(value)) &&
+    !Number.isNaN(Date.parse(iso)) &&
+    new Date(iso).toISOString().startsWith(String(value));
+  check(valid, `${file}: ${label} is not a real date (${value})`);
+  return valid;
+}
+
+// Frontmatter is real YAML: Pages CMS writes folded blocks, escaped quotes and inline arrays.
 const sourceDates = new Map();
+const articleFrontmatter = new Map();
+const guideFrontmatter = new Map();
+
 for (const id of ARTICLE_IDS) {
-  const source = await readFile(join(root, 'src/content/articles', `${id}.md`), 'utf8');
-  const frontmatter = source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
-  const date = (
-    frontmatter.match(/^updatedAt:\s*"?([^"\n]+)"?\s*$/m)?.[1] ??
-    frontmatter.match(/^publishedAt:\s*"?([^"\n]+)"?\s*$/m)?.[1] ??
-    ''
-  ).trim();
-  check(/^\d{4}-\d{2}-\d{2}$/.test(date), `source ${id}.md: missing usable frontmatter date`);
-  sourceDates.set(id, date);
+  const file = `src/content/articles/${id}.md`;
+  try {
+    assertValidSlugFilename(`${id}.md`, 'src/content/articles');
+  } catch (error) {
+    check(false, error.message);
+  }
+  const fields = readFrontmatter(await readFile(join(root, file), 'utf8'));
+  articleFrontmatter.set(id, fields);
+  const publishedOk = checkDate(file, 'publishedAt', fields.publishedAt, true);
+  const updatedOk = checkDate(file, 'updatedAt', fields.updatedAt, false);
+  if (publishedOk && updatedOk) {
+    check(String(fields.updatedAt) >= String(fields.publishedAt), `${file}: updatedAt 早于 publishedAt`);
+  }
+  sourceDates.set(id, String(fields.updatedAt ?? fields.publishedAt ?? ''));
+}
+
+for (const slug of GUIDE_SLUGS) {
+  const file = `src/content/guides/${slug}.md`;
+  try {
+    assertValidSlugFilename(`${slug}.md`, 'src/content/guides');
+  } catch (error) {
+    check(false, error.message);
+  }
+  const fields = readFrontmatter(await readFile(join(root, file), 'utf8'));
+  guideFrontmatter.set(slug, fields);
+  checkDate(file, 'updatedAt', fields.updatedAt, true);
 }
 
 async function walk(dir) {
@@ -78,6 +114,42 @@ function ids(html) {
   for (const match of html.matchAll(/\sid="([^"]+)"/g)) found.add(decode(match[1]));
   for (const match of html.matchAll(/<a[^>]*\sname="([^"]+)"/g)) found.add(decode(match[1]));
   return found;
+}
+
+function jsonLdOf(html) {
+  const blocks = [];
+  for (const match of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      blocks.push(JSON.parse(match[1]));
+    } catch {
+      blocks.push({});
+    }
+  }
+  return blocks;
+}
+
+/** FAQPage must mirror frontmatter exactly, and must not appear when faq is empty. */
+function checkFaq(route, html, fields) {
+  const faq = Array.isArray(fields.faq) ? fields.faq : [];
+  const block = jsonLdOf(html).find((entry) => entry['@type'] === 'FAQPage');
+  if (faq.length === 0) {
+    check(!block, `${route}: 未配置 faq 时不应输出 FAQPage 结构化数据`);
+    return;
+  }
+  check(Boolean(block), `${route}: 配置了 ${faq.length} 条 faq，但缺少 FAQPage 结构化数据`);
+  if (!block) return;
+  const entities = block.mainEntity ?? [];
+  check(
+    entities.length === faq.length,
+    `${route}: FAQPage mainEntity 应为 ${faq.length} 条，实际 ${entities.length} 条`,
+  );
+  faq.forEach((item, index) => {
+    check(entities[index]?.name === item.q, `${route}: FAQPage 第 ${index + 1} 条 name 与 frontmatter 不一致`);
+    check(
+      entities[index]?.acceptedAnswer?.text === item.a,
+      `${route}: FAQPage 第 ${index + 1} 条 acceptedAnswer.text 与 frontmatter 不一致`,
+    );
+  });
 }
 
 const files = await walk(dist);
@@ -146,6 +218,7 @@ for (const id of ARTICLE_IDS) {
     `${route}: og:image not the per-article card`,
   );
   check(existsSync(join(dist, 'og/articles', `${id}.png`)), `${route}: missing og card on disk`);
+  checkFaq(route, html, articleFrontmatter.get(id) ?? {});
 }
 
 // --- start guide contract ----------------------------------------------------
@@ -155,7 +228,7 @@ for (const slug of GUIDE_SLUGS) {
   if (!html) continue;
   check(/<h1[^>]*>/.test(html), `${route}: missing h1`);
   check((html.match(/<h1[^>]*>/g) ?? []).length === 1, `${route}: expected exactly one h1`);
-  check(/FAQPage/.test(html), `${route}: missing FAQPage structured data`);
+  checkFaq(route, html, guideFrontmatter.get(slug) ?? {});
   check(
     new RegExp(`property="og:image" content="${SITE}/og/guides/${slug}\\.png"`).test(html),
     `${route}: og:image not the per-guide card`,
@@ -340,10 +413,6 @@ for (const [loc, lastmod] of sitemapLastmod) {
 }
 
 const AUTHOR_ID = `${SITE}/about/#author`;
-const jsonLdOf = (html) =>
-  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) =>
-    JSON.parse(match[1]),
-  );
 
 for (const id of ARTICLE_IDS) {
   const route = `/articles/${id}/index.html`;
@@ -387,15 +456,57 @@ const home = htmlByPath.get('/index.html') ?? '';
 check(/class="path-list"/.test(home), 'home: missing route list');
 
 const pathsHtml = htmlByPath.get('/paths/index.html') ?? '';
-for (const id of ARTICLE_IDS) {
-  const href = `href="/articles/${id}/"`;
-  const count = pathsHtml.split(href).length - 1;
+// Articles may ship without joining a route; every configured step must still resolve.
+const pathStepIds = pathsConfig.flatMap((path) => path.steps.map((step) => step.id));
+check(
+  new Set(pathStepIds).size === pathStepIds.length,
+  'paths.json: 同一个 step.id 不能出现在多条路线中',
+  pathStepIds.filter((id, index) => pathStepIds.indexOf(id) !== index).join(', '),
+);
+for (const id of pathStepIds) {
+  check(ARTICLE_IDS.includes(id), `paths.json: step.id "${id}" 没有对应的文章文件`);
+}
+const pathArticleLinks = [...pathsHtml.matchAll(/href="\/articles\/([^"#?]+)\//g)].map(
+  (match) => match[1],
+);
+check(
+  pathArticleLinks.length === pathStepIds.length,
+  `paths page has ${pathArticleLinks.length} article links, expected ${pathStepIds.length} configured steps`,
+);
+for (const id of pathStepIds) {
+  const count = pathArticleLinks.filter((link) => link === id).length;
   check(count === 1, `paths page should link ${id} exactly once (found ${count})`);
 }
-check(
-  [...pathsHtml.matchAll(/href="\/articles\/[^"]+\/"/g)].length === ARTICLE_IDS.length,
-  'paths page should contain exactly one link per source article',
+
+// --- Pages CMS config -------------------------------------------------------
+const pagesConfig = parseYaml(await readFile(join(root, '.pages.yml'), 'utf8'));
+const contentEntries = pagesConfig?.content ?? [];
+const entryNamed = (name) => contentEntries.find((entry) => entry?.name === name);
+check(pagesConfig?.settings?.content?.merge === true, '.pages.yml: settings.content.merge 必须为 true');
+for (const name of ['articles', 'guides', 'site', 'categories', 'paths', 'changelog']) {
+  check(Boolean(entryNamed(name)), `.pages.yml: 缺少 ${name} 内容条目`);
+}
+const categoryOptions =
+  (entryNamed('articles')?.fields ?? []).find((field) => field?.name === 'category')?.options?.values ?? [];
+const pageCategorySlugs = categoryOptions.map((option) =>
+  typeof option === 'object' && option !== null ? option.value : option,
 );
+const configCategorySlugs = categoriesConfig.map((category) => category.slug);
+check(
+  pageCategorySlugs.length === configCategorySlugs.length &&
+    pageCategorySlugs.every((slug) => configCategorySlugs.includes(slug)),
+  '.pages.yml: articles.category 选项必须与 src/data/categories.json 的 slug 完全一致',
+  `pages ${pageCategorySlugs.join(',')} / json ${configCategorySlugs.join(',')}`,
+);
+for (const name of ['articles', 'guides']) {
+  const entry = entryNamed(name);
+  check(entry?.subfolders === false, `.pages.yml: ${name} 必须设置 subfolders: false`);
+  check(entry?.operations?.delete === false, `.pages.yml: ${name} 必须禁止删除`);
+  check(entry?.operations?.rename === false, `.pages.yml: ${name} 必须禁止重命名`);
+}
+const deployAction = (pagesConfig?.actions ?? []).find((action) => action?.workflow === 'deploy.yml');
+check(Boolean(deployAction), '.pages.yml: 缺少指向 deploy.yml 的发布动作');
+check(deployAction?.ref === 'main', '.pages.yml: 发布动作必须基于 main 分支');
 
 const routeAnchors = [...pathsHtml.matchAll(/id="(route-\d+)"/g)].map((match) => match[1]);
 check(routeAnchors.length === pathsConfig.length, `paths page should expose ${pathsConfig.length} route anchors, found ${routeAnchors.length}`);

@@ -4,13 +4,21 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      # 仅作触发记录，绝不插值到 shell 命令里。
+      payload:
+        description: 触发来源说明（可选，不会参与构建）
+        required: false
+        type: string
 
 permissions:
   contents: read
 
+# 生产发布串行：排队而不是互相取消，避免旧提交覆盖新提交。
+# 注意：queue 不能与 cancel-in-progress 同时出现。
 concurrency:
   group: deploy-main
-  cancel-in-progress: true
+  queue: max
 
 jobs:
   build:
@@ -21,17 +29,38 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: 9f3abc0839436c47014d282cd5108158
     steps:
       - uses: actions/checkout@v4
+        with:
+          # main 上的发布永远构建最新 main，即使触发事件指向旧提交。
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install CJK font for OG image generation
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Install dependencies
-        # Work around npm/cli#4828 when package-lock.json is generated on Windows
-        run: rm -f package-lock.json && npm install --no-audit --no-fund
+        run: npm ci
       - run: npm run check
       - run: npm run build
       - run: npm run test:smoke
+      - name: Check Cloudflare credentials
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN 未配置：已中止发布，线上仍是上一个版本。"
+            exit 1
+          fi
+      - name: Record release commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "### 生产发布" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- commit: \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ref: \`${GITHUB_REF}\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Deploy to Cloudflare Workers
-        if: github.ref == 'refs/heads/main' && env.CLOUDFLARE_API_TOKEN != ''
+        id: deploy
+        if: github.ref == 'refs/heads/main'
         run: npx --yes wrangler@4.162.0 deploy
+      - name: Notify IndexNow
+        if: github.ref == 'refs/heads/main' && steps.deploy.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/indexnow.mjs --key 9c1e7f4b2d8a6350e4f1b7c2a9d05318

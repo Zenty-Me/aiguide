@@ -12,6 +12,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { assertValidSlugFilename, readFrontmatter } from './frontmatter.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WIDTH = 1200;
@@ -35,19 +36,6 @@ const SOURCES = [
   { kind: 'articles', dir: 'src/content/articles', eyebrow: (fm) => fm.category ?? 'article' },
   { kind: 'guides', dir: 'src/content/guides', eyebrow: () => 'start here' },
 ];
-
-function frontmatter(source) {
-  const block = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!block) return {};
-  const fields = {};
-  for (const line of block[1].split(/\r?\n/)) {
-    const field = line.match(/^([a-zA-Z]+):\s*(.*)$/);
-    if (!field) continue;
-    const value = field[2].trim().replace(/^["']/, '').replace(/["']$/, '');
-    if (value) fields[field[1]] = value;
-  }
-  return fields;
-}
 
 function escapeXml(text) {
   return text
@@ -188,10 +176,11 @@ for (const source of SOURCES) {
   const files = (await readdir(dir)).filter((file) => file.endsWith('.md')).sort();
   let index = 0;
   for (const file of files) {
+    assertValidSlugFilename(file, source.dir);
     index += 1;
     const slug = file.replace(/\.md$/, '');
-    const fields = frontmatter(await readFile(resolve(dir, file), 'utf8'));
-    const title = fields.title ?? slug;
+    const fields = readFrontmatter(await readFile(resolve(dir, file), 'utf8'));
+    const title = String(fields.title ?? slug);
     const eyebrow = source.eyebrow(fields);
     const meta = `${source.kind === 'guides' ? 'guide' : 'article'} ${String(index).padStart(2, '0')}/${String(files.length).padStart(2, '0')}`;
     const out = resolve(root, `public/og/${source.kind}/${slug}.png`);
