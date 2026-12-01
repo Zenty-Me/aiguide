@@ -483,6 +483,7 @@ const pagesConfig = parseYaml(await readFile(join(root, '.pages.yml'), 'utf8'));
 const contentEntries = pagesConfig?.content ?? [];
 const entryNamed = (name) => contentEntries.find((entry) => entry?.name === name);
 check(pagesConfig?.settings?.content?.merge === true, '.pages.yml: settings.content.merge 必须为 true');
+check(contentEntries.length === 6, `.pages.yml: content 条目应为 6 个，实际 ${contentEntries.length} 个`);
 for (const name of ['articles', 'guides', 'site', 'categories', 'paths', 'changelog']) {
   check(Boolean(entryNamed(name)), `.pages.yml: 缺少 ${name} 内容条目`);
 }
