@@ -354,9 +354,8 @@ for (const [description, routes] of indexableDescriptions) {
 }
 
 // --- search index ------------------------------------------------------------
-const { markdownToText, stripTableSeparators, TABLE_SEPARATOR } = await import(
-  '../src/lib/markdown.ts'
-);
+const { fenceLines, isGfmTableDelimiter, markdownToText, openFence, stripTableSeparators } =
+  await import('../src/lib/markdown.ts');
 /** `body` exactly as Astro parses it: everything after the leading frontmatter block. */
 const stripFrontmatter = (source) =>
   source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
@@ -865,8 +864,11 @@ check(
   'checkCatalogAnchor should accept valid partner / utm-off links',
   JSON.stringify(anchorReports),
 );
-// A right first value plus a conflicting duplicate must still fail.
-const duplicateHref = `${partnerHref}&utm_medium=wrong`;
+// A right first value plus a conflicting duplicate must still fail. Append the second
+// value through URL so the duplicate stays in the query and `#price` stays the hash.
+const duplicateUrl = new URL(partnerHref);
+duplicateUrl.searchParams.append('utm_medium', 'wrong');
+const duplicateHref = duplicateUrl.toString();
 const duplicateReports = [];
 checkCatalogAnchor(
   `<a href="${duplicateHref.replace(/&/g, '&amp;')}" data-guide-catalog="true" target="_blank" rel="noopener nofollow">x</a>`,
@@ -878,7 +880,16 @@ checkCatalogAnchor(
   (ok, message) => duplicateReports.push({ ok, message }),
 );
 check(
-  duplicateReports.some((entry) => !entry.ok && entry.message.includes('utm_medium')),
+  duplicateUrl.hash === '#price',
+  'the duplicate-UTM fixture must keep #price as the hash',
+  duplicateUrl.href,
+);
+const duplicateFailures = duplicateReports.filter((entry) => !entry.ok);
+check(
+  duplicateFailures.length === 1 &&
+    duplicateFailures.every(
+      (entry) => entry.message.includes('utm_medium') && entry.message.includes('["partner","wrong"]'),
+    ),
   'checkCatalogAnchor must reject a duplicated, conflicting utm_medium',
   JSON.stringify(duplicateReports),
 );
@@ -927,11 +938,31 @@ check(
   'markdownToText should drop a single-column table divider',
   singleColumnText,
 );
+// Divider shapes Astro renders as tables but the narrow `| --- |` rule missed.
+for (const [label, sample, expected] of [
+  ['left single pipe', '| LeftPlan\n| ---\n| LeftEntry', 'LeftPlan LeftEntry'],
+  ['right single pipe', 'RightPlan |\n--- |\nRightEntry |', 'RightPlan RightEntry'],
+  ['short divider', '| MiniPlan |\n| - |\n| MiniEntry |', 'MiniPlan MiniEntry'],
+  ['two-column short divider', '| A | B |\n|--|--|\n| C | D |', 'A B C D'],
+]) {
+  const text = markdownToText(sample);
+  check(text === expected, `markdownToText should flatten a ${label} table to its cells`, text);
+}
 check(
-  TABLE_SEPARATOR.test('| --- |') && TABLE_SEPARATOR.test('| :--- |') && TABLE_SEPARATOR.test('--- | ---'),
-  'TABLE_SEPARATOR should accept single-column and outer-pipe-less dividers',
+  isGfmTableDelimiter('| --- |', '| 方案 |') &&
+    isGfmTableDelimiter('| :-: |', '方案') &&
+    isGfmTableDelimiter('--- | ---', '方案 | 月费') &&
+    isGfmTableDelimiter('| - |', '| MiniPlan |'),
+  'isGfmTableDelimiter should accept single-column, short and outer-pipe-less dividers',
 );
-check(!TABLE_SEPARATOR.test('---'), 'TABLE_SEPARATOR must not treat a horizontal rule as a divider');
+check(
+  !isGfmTableDelimiter('---', 'Plan') &&
+    !isGfmTableDelimiter('---', undefined) &&
+    !isGfmTableDelimiter('| --- |', '方案 | 月费') &&
+    !isGfmTableDelimiter('| --- | --- |', '| 方案 |') &&
+    !isGfmTableDelimiter('| --- |', '## 标题'),
+  'isGfmTableDelimiter must reject thematic breaks, Setext underlines and mismatched headings',
+);
 const horizontalRuleText = markdownToText('前文\n\n---\n\n后文');
 check(
   horizontalRuleText === '前文 --- 后文',
@@ -969,22 +1000,51 @@ check(
   mixedText,
 );
 
+// A longer fence may wrap a shorter one: the inner ``` is content, so the table
+// sample keeps its flattened divider and no fence run may leak into the text.
+const nestedTilde = [
+  '~~~~md',
+  '```md',
+  '| NestedA | NestedB |',
+  '| --- | --- |',
+  '| NestedX | NestedY |',
+  '```',
+  '~~~~',
+].join('\n');
+const nestedBacktick = nestedTilde.replace(/~~~~/g, '````');
+for (const [label, sample] of [
+  ['tilde', nestedTilde],
+  ['backtick', nestedBacktick],
+]) {
+  const nestedText = markdownToText(sample);
+  check(
+    nestedText === 'NestedA NestedB --- --- NestedX NestedY',
+    `markdownToText should keep a table sample inside a 4-${label} fence`,
+    nestedText,
+  );
+  check(
+    !nestedText.includes('```') && !nestedText.includes('~~~~') && !nestedText.includes('````'),
+    `markdownToText left a fence run inside a 4-${label} block`,
+    nestedText,
+  );
+}
+// An inline triple-backtick span is not a fence opener and must not swallow the
+// table that follows it.
+check(openFence('```foo```') === null, 'an inline ```foo``` must not open a fence');
+const inlineFenceText = markdownToText(['```foo```', '| a |', '| --- |', '| b |'].join('\n'));
+check(
+  !inlineFenceText.includes('---'),
+  'an inline ```foo``` must not turn the next table into code',
+  inlineFenceText,
+);
+
 // Table separators are legitimate inside fenced code, so the site-wide check blanks
 // fences first, then looks for a surviving divider or its flattened `---` residue.
-function withoutFences(markdown) {
-  let inFence = false;
-  return markdown
-    .split('\n')
-    .map((line) => {
-      if (/^\s{0,3}(?:```|~~~)/.test(line)) {
-        inFence = !inFence;
-        return '';
-      }
-      return inFence ? '' : line;
-    })
+const withoutFences = (markdown) =>
+  fenceLines(markdown)
+    .map(({ line, fenced }) => (fenced ? '' : line))
     .join('\n');
-}
-const HORIZONTAL_RULE = /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const HORIZONTAL_RULE = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const straySeparator = (markdown) =>
   stripTableSeparators(withoutFences(markdown))
     .split('\n')
@@ -992,7 +1052,6 @@ const straySeparator = (markdown) =>
     .filter((line) => !HORIZONTAL_RULE.test(line))
     .find(
       (line) =>
-        TABLE_SEPARATOR.test(line) ||
         // Inline code may quote `---` on purpose ("frontmatter 从第一行 `---` 开始").
         /-{3,}/.test(markdownToText(line.replace(/`[^`\n]*`/g, ' '))),
     );
@@ -1008,6 +1067,20 @@ const markdownSources = [
 ];
 for (const file of markdownSources) {
   const body = stripFrontmatter(await readFile(join(root, file), 'utf8'));
+  // Same fence and divider rules as src/lib/markdown.ts: every divider Astro
+  // renders as a table must be blanked, single-pipe and one-dash shapes included.
+  const lines = fenceLines(body);
+  const stripped = stripTableSeparators(body).split('\n');
+  for (let index = 0; index < lines.length; index += 1) {
+    const { line, fenced } = lines[index];
+    const prev = lines[index - 1];
+    if (fenced || !prev || prev.fenced || !isGfmTableDelimiter(line, prev.line)) continue;
+    check(
+      stripped[index] === '',
+      `${file}:${index + 1}: table divider would leak into the search text`,
+      line,
+    );
+  }
   const stray = straySeparator(body);
   check(!stray, `${file}: table separator left outside fenced code`, stray ?? '');
 }
