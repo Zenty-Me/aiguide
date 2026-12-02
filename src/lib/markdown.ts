@@ -3,7 +3,12 @@
  * imports so tests can exercise it directly under Node.
  */
 
-const TABLE_SEPARATOR = /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/;
+/**
+ * A GFM table divider row: `| --- |`, `| --- | --- |`, `--- | ---`. A bare
+ * `---` is a horizontal rule, so it must not match.
+ */
+export const TABLE_SEPARATOR =
+  /^\s*(?:\|\s*:?-{3,}:?\s*\|(?:\s*:?-{3,}:?\s*\|?)*|:?-{3,}:?(?:\s*\|\s*:?-{3,}:?)+\s*\|?)\s*$/;
 
 /** Drop table divider rows (`| --- | --- |`) but leave fenced code untouched. */
 export function stripTableSeparators(markdown: string): string {

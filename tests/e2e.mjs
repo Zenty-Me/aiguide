@@ -467,6 +467,35 @@ check(
   `tool: a non-integral break-even should round up (got ${roundedUpBreak})`,
 );
 
+// Extreme scales: a 17-digit break-even keeps its last digit, and a positive cost
+// too small for a float to show is reported as overflow, never as "$0".
+await page.fill('[data-calc-days]', '22');
+await page.fill('[data-calc-requests]', '30');
+await page.fill('[data-calc-input]', '1');
+await page.fill('[data-calc-output]', '0');
+await page.fill('[data-calc-price-in]', '3e-10');
+await page.fill('[data-calc-price-out]', '0');
+const digitBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(
+  digitBreak.includes('66,666,666,666,666,667'),
+  `tool: a 17-digit break-even must keep its last digit (got ${digitBreak})`,
+);
+await page.fill('[data-calc-price-in]', '1e-306');
+const subnormalBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(
+  subnormalBreak.includes('超出可展示范围') && !subnormalBreak.includes('当前单次费用为 $0'),
+  `tool: a $1e-306 token price must not be reported as zero cost (got ${subnormalBreak})`,
+);
+await page.fill('[data-calc-input]', '1e-250');
+await page.fill('[data-calc-output]', '1');
+await page.fill('[data-calc-price-in]', '1e-250');
+await page.fill('[data-calc-price-out]', '1e-306');
+const underflowBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(
+  underflowBreak.includes('超出可展示范围') && !underflowBreak.includes('Infinity'),
+  `tool: an underflowing float product must fall back to the exact quotient (got ${underflowBreak})`,
+);
+
 // Back to defaults before the screenshot.
 await page.selectOption('[data-calc-preset]', 'daily');
 await page.fill('[data-calc-days]', '22');

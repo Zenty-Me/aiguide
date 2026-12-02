@@ -42,13 +42,18 @@ export interface CostInput {
 
 export type TierState = 'api-cheaper' | 'subscription-cheaper' | 'even';
 
+/** Why a tier has (or has not) a finite break-even count. */
+export type BreakEvenState = 'exact' | 'zero-cost' | 'overflow';
+
 export interface TierComparison {
   price: number;
   state: TierState;
   /** Absolute gap between the API bill and this subscription. */
   deltaUsd: number;
-  /** Requests per month at which the API bill equals this plan; null when a request costs $0. */
-  breakEvenRequests: number | null;
+  /** Requests per month at which the API bill equals this plan; set only when breakEvenState is 'exact'. */
+  breakEvenRequests: bigint | null;
+  /** 'zero-cost' when a request is free, 'overflow' when the count is above the display cap. */
+  breakEvenState: BreakEvenState;
 }
 
 export interface CostEstimate {
@@ -95,6 +100,8 @@ const emptyEstimate = (error: string): CostEstimate => ({
     state: 'even' as TierState,
     deltaUsd: 0,
     breakEvenRequests: null,
+    // Placeholder for invalid input: the UI prints an em dash instead of this text.
+    breakEvenState: 'zero-cost' as BreakEvenState,
   })),
 });
 
@@ -144,14 +151,21 @@ export function estimate(input: CostInput, tierPrices = TIER_PRICES): CostEstima
       const diff = usd - price;
       const state: TierState =
         Math.abs(diff) < 0.005 ? 'even' : diff < 0 ? 'api-cheaper' : 'subscription-cheaper';
+      // Exact decimals decide the break-even: `1e-250 * 1e-250` underflows to 0 as
+      // a float, but the request is still paid, so a float gate cannot tell them apart.
+      const breakEven = breakEvenRequests(
+        price,
+        input.inputTokens,
+        input.priceIn,
+        input.outputTokens,
+        input.priceOut,
+      );
       return {
         price,
         state,
         deltaUsd: Math.abs(diff),
-        breakEvenRequests:
-          perRequestUsd > 0
-            ? breakEvenRequests(price, input.inputTokens, input.priceIn, input.outputTokens, input.priceOut)
-            : null,
+        breakEvenRequests: breakEven.requests,
+        breakEvenState: breakEven.state,
       };
     }),
   };
@@ -165,15 +179,24 @@ function toDecimal(value: number): [bigint, number] {
   return [BigInt(`${whole}${fraction}`), Number(exponent) - fraction.length];
 }
 
-/** Largest exponent span kept as BigInt; beyond it the power of ten is impractical. */
-const MAX_EXP_SPAN = 400;
+/** Largest exponent span kept as BigInt; every legal input product stays below it. */
+const MAX_EXP_SPAN = 700;
+
+/** Above this many requests per month the count reads as noise, not a plan. */
+const MAX_DISPLAY_BREAK_EVEN = 10n ** 21n;
+
+interface BreakEven {
+  state: BreakEvenState;
+  requests: bigint | null;
+}
 
 /**
  * Requests per month at which `planUsd` equals token spend, rounded up.
  *
  * IEEE-754 division rounds `20 / 0.000001` to `20000000.000000004`, which any
  * fixed epsilon misses at large quotients. The inputs are decimals typed by the
- * reader, so compute the quotient as an exact BigInt ratio instead.
+ * reader, so compute the quotient as an exact BigInt ratio and keep it a bigint:
+ * converting to Number loses the last digit past 2^53.
  */
 function breakEvenRequests(
   planUsd: number,
@@ -181,7 +204,7 @@ function breakEvenRequests(
   priceIn: number,
   outputTokens: number,
   priceOut: number,
-): number | null {
+): BreakEven {
   // `planUsd * 1e6` without the multiply: 0.1 * 1e6 is 100000.00000000001 in IEEE-754.
   const [planCoef, planExp] = toDecimal(planUsd);
   const planPower = planExp + 6;
@@ -194,30 +217,32 @@ function breakEvenRequests(
   };
   addTerm(inputTokens, priceIn);
   addTerm(outputTokens, priceOut);
-  if (terms.length === 0) return null;
+  if (terms.length === 0) return { state: 'zero-cost', requests: null };
 
   const exponents = [planPower, ...terms.map(([, exp]) => exp)];
   const minExp = Math.min(...exponents);
   if (Math.max(...exponents) - minExp > MAX_EXP_SPAN) {
-    const perRequestUsd =
-      (inputTokens / 1e6) * priceIn + (outputTokens / 1e6) * priceOut;
-    return perRequestUsd > 0 && Number.isFinite(perRequestUsd)
-      ? Math.ceil(planUsd / perRequestUsd)
-      : null;
+    return { state: 'overflow', requests: null };
   }
 
   const scale = (coef: bigint, exp: number) => coef * 10n ** BigInt(exp - minExp);
   const numerator = scale(planCoef, planPower);
   const denominator = terms.reduce((sum, [coef, exp]) => sum + scale(coef, exp), 0n);
-  if (denominator === 0n) return null;
-  const quotient = Number((numerator + denominator - 1n) / denominator);
-  return Number.isFinite(quotient) ? quotient : null;
+  if (denominator === 0n) return { state: 'zero-cost', requests: null };
+  const quotient = (numerator + denominator - 1n) / denominator;
+  if (quotient > MAX_DISPLAY_BREAK_EVEN) return { state: 'overflow', requests: null };
+  return { state: 'exact', requests: quotient };
 }
 
 const integer = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
 
-export const formatInt = (value: number): string =>
-  Number.isFinite(value) ? integer.format(Math.round(value)) : '—';
+/** BigInt input is formatted as-is, so a 17-digit break-even keeps every digit. */
+export const formatInt = (value: number | bigint): string =>
+  typeof value === 'bigint'
+    ? integer.format(value)
+    : Number.isFinite(value)
+      ? integer.format(Math.round(value))
+      : '—';
 export const formatUsd = (value: number): string => (Number.isFinite(value) ? `$${value.toFixed(2)}` : '—');
 export const formatCny = (value: number): string => (Number.isFinite(value) ? `¥${value.toFixed(2)}` : '—');
 
@@ -231,15 +256,17 @@ export function describeTier(tier: TierComparison): string {
 }
 
 export function describeBreakEven(tier: TierComparison): string {
-  return tier.breakEvenRequests === null
-    ? '当前单次费用为 $0，无有限盈亏平衡次数'
-    : `盈亏点约 ${formatInt(tier.breakEvenRequests)} 次/月`;
+  if (tier.breakEvenState === 'zero-cost') return '当前单次费用为 $0，无有限盈亏平衡次数';
+  if (tier.breakEvenState === 'overflow') {
+    return '单次费用极低，盈亏点超出可展示范围（高于 10²¹ 次/月）';
+  }
+  const requests = tier.breakEvenRequests;
+  return `盈亏点约 ${requests === null ? '—' : formatInt(requests)} 次/月`;
 }
 
 export function describeBreakEvenLine(tier: TierComparison, monthlyRequests: number): string {
-  return tier.breakEvenRequests === null
-    ? describeBreakEven(tier)
-    : `${describeBreakEven(tier)}，你当前 ${formatInt(monthlyRequests)} 次`;
+  if (tier.breakEvenState !== 'exact') return describeBreakEven(tier);
+  return `${describeBreakEven(tier)}，你当前 ${formatInt(monthlyRequests)} 次`;
 }
 
 /** Overall hint; same three-state test as the $20 tier card, so they never disagree. */

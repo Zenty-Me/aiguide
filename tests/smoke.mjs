@@ -354,6 +354,12 @@ for (const [description, routes] of indexableDescriptions) {
 }
 
 // --- search index ------------------------------------------------------------
+const { markdownToText, stripTableSeparators, TABLE_SEPARATOR } = await import(
+  '../src/lib/markdown.ts'
+);
+/** `body` exactly as Astro parses it: everything after the leading frontmatter block. */
+const stripFrontmatter = (source) =>
+  source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
 const searchIndex = JSON.parse(await readFile(join(dist, 'search-index.json'), 'utf8'));
 check(Array.isArray(searchIndex), 'search-index.json is not an array');
 const expectedDocCount = ARTICLE_IDS.length + GUIDE_SLUGS.length;
@@ -411,6 +417,26 @@ for (const doc of searchIndex) {
   for (const [label, pattern] of markdownResidue) {
     check(!pattern.test(doc.text), `search doc ${doc.id}: ${label} left in text`);
   }
+}
+// The shipped text must equal markdownToText() of the source body. Deriving the
+// expectation from the same Markdown keeps legitimate fenced table samples, while a
+// divider that only survives into dist/search-index.json — single-column included —
+// or any other drift fails here.
+for (const doc of searchIndex) {
+  const isGuide = String(doc.id).startsWith('guide-');
+  const file = isGuide
+    ? `src/content/guides/${String(doc.id).slice('guide-'.length)}.md`
+    : `src/content/articles/${doc.id}.md`;
+  const expectedText = markdownToText(stripFrontmatter(await readFile(join(root, file), 'utf8')));
+  let at = 0;
+  while (at < doc.text.length && doc.text[at] === expectedText[at]) at += 1;
+  check(
+    doc.text === expectedText,
+    `search doc ${doc.id}: text drifts from ${file}`,
+    `第 ${at} 个字符起：产物 ${JSON.stringify(doc.text.slice(at, at + 40))}，预期 ${JSON.stringify(
+      expectedText.slice(at, at + 40),
+    )}`,
+  );
 }
 const reviewDoc = articleDocs.find((doc) => doc.id === 'claude-code-review');
 check(Boolean(reviewDoc), 'search index missing claude-code-review');
@@ -656,33 +682,31 @@ function checkCatalogAnchor(
   report(actual.origin === expected.origin, `${label}: catalog link changed origin (${actual.origin})`);
   report(actual.pathname === expected.pathname, `${label}: catalog link changed path (${actual.pathname})`);
   report(actual.hash === expected.hash, `${label}: catalog link dropped the hash (${actual.hash})`);
-  // Repeated keys keep every value: `?tag=a&tag=b` is one parameter, not just `a`.
+  // The builder owns exactly these UTM keys; every other key must survive untouched,
+  // repeated values included: `?tag=a&tag=b` is one parameter, not just `a`.
+  const managedUtm = shop.appendUtm
+    ? [
+        ['utm_source', shop.utmSource],
+        ['utm_medium', shop.utmMedium],
+        ['utm_campaign', campaignSlug],
+      ].filter(([, value]) => Boolean(value))
+    : [];
+  const managedKeys = new Set(managedUtm.map(([key]) => key));
   const keys = new Set([...expected.searchParams.keys(), ...actual.searchParams.keys()]);
   for (const key of keys) {
-    if (shop.appendUtm && key.startsWith('utm_')) continue;
+    if (managedKeys.has(key)) continue;
     const want = JSON.stringify(expected.searchParams.getAll(key));
     const got = JSON.stringify(actual.searchParams.getAll(key));
     report(want === got, `${label}: catalog link changed ${key} (${got}, expected ${want})`);
   }
-  if (shop.appendUtm) {
-    if (shop.utmSource) {
-      report(
-        actual.searchParams.get('utm_source') === shop.utmSource,
-        `${label}: catalog link missing utm_source=${shop.utmSource}`,
-      );
-    }
-    if (shop.utmMedium) {
-      report(
-        actual.searchParams.get('utm_medium') === shop.utmMedium,
-        `${label}: catalog link missing utm_medium=${shop.utmMedium}`,
-      );
-    }
-    if (campaignSlug) {
-      report(
-        actual.searchParams.get('utm_campaign') === campaignSlug,
-        `${label}: catalog link missing utm_campaign=${campaignSlug}`,
-      );
-    }
+  // `get()` returns the first value, so a second conflicting one
+  // (`utm_medium=partner&utm_medium=wrong`) would slip through; compare the full list.
+  for (const [key, value] of managedUtm) {
+    const got = JSON.stringify(actual.searchParams.getAll(key));
+    report(
+      got === JSON.stringify([value]),
+      `${label}: catalog link ${key} should be exactly ${value} (got ${got})`,
+    );
   }
   report(/target="_blank"/.test(anchorTag), `${label}: catalog link must open a new tab`);
   report(/rel="noopener nofollow"/.test(anchorTag), `${label}: catalog link must be noopener nofollow`);
@@ -841,6 +865,23 @@ check(
   'checkCatalogAnchor should accept valid partner / utm-off links',
   JSON.stringify(anchorReports),
 );
+// A right first value plus a conflicting duplicate must still fail.
+const duplicateHref = `${partnerHref}&utm_medium=wrong`;
+const duplicateReports = [];
+checkCatalogAnchor(
+  `<a href="${duplicateHref.replace(/&/g, '&amp;')}" data-guide-catalog="true" target="_blank" rel="noopener nofollow">x</a>`,
+  'data-guide-catalog',
+  dupRaw,
+  'account-types',
+  partnerShop,
+  'duplicate-utm',
+  (ok, message) => duplicateReports.push({ ok, message }),
+);
+check(
+  duplicateReports.some((entry) => !entry.ok && entry.message.includes('utm_medium')),
+  'checkCatalogAnchor must reject a duplicated, conflicting utm_medium',
+  JSON.stringify(duplicateReports),
+);
 
 // Commercial outbound links stay inside /start/; content pages must stay clean.
 const commercialFreeRoutes = [
@@ -858,7 +899,6 @@ for (const id of ARTICLE_IDS) {
 }
 
 // markdownToText itself: header and cells survive, separator rows do not.
-const { markdownToText, stripTableSeparators } = await import('../src/lib/markdown.ts');
 const tableSample = ['| 方案 | 月费 |', '| --- | --- |', '| Plus | $20 |', '| Pro | $200 |'].join('\n');
 const flattened = markdownToText(tableSample);
 check(
@@ -880,12 +920,36 @@ check(
   'markdownToText should not strip separators inside fenced code',
 );
 
+// A single-column GFM table is legal Markdown; its divider must go too.
+const singleColumnText = markdownToText(['| 方案 |', '| --- |', '| 入门 |'].join('\n'));
+check(
+  singleColumnText === '方案 入门',
+  'markdownToText should drop a single-column table divider',
+  singleColumnText,
+);
+check(
+  TABLE_SEPARATOR.test('| --- |') && TABLE_SEPARATOR.test('| :--- |') && TABLE_SEPARATOR.test('--- | ---'),
+  'TABLE_SEPARATOR should accept single-column and outer-pipe-less dividers',
+);
+check(!TABLE_SEPARATOR.test('---'), 'TABLE_SEPARATOR must not treat a horizontal rule as a divider');
+const horizontalRuleText = markdownToText('前文\n\n---\n\n后文');
+check(
+  horizontalRuleText === '前文 --- 后文',
+  'markdownToText should keep a horizontal rule as prose',
+  horizontalRuleText,
+);
+
 // A real table plus a fenced table sample: prose separators go, the sample stays.
 const mixedSample = [
   '正文表格：',
   '| 方案 | 月费 |',
   '| --- | --- |',
   '| Plus | $20 |',
+  '',
+  '单列表格：',
+  '| 方案 |',
+  '| --- |',
+  '| 入门 |',
   '',
   '代码块里的表格示例：',
   '```md',
@@ -895,8 +959,8 @@ const mixedSample = [
 ].join('\n');
 const mixedText = markdownToText(mixedSample);
 check(
-  mixedText.includes('方案') && mixedText.includes('$20'),
-  'markdownToText dropped the real table in a mixed document',
+  mixedText.includes('方案') && mixedText.includes('$20') && mixedText.includes('入门'),
+  'markdownToText dropped a real table in a mixed document',
   mixedText,
 );
 check(
@@ -905,11 +969,8 @@ check(
   mixedText,
 );
 
-// Table separators are legitimate inside fenced code, so the site-wide check runs
-// on raw sources, where fences can still be told apart from prose.
-const TABLE_DIVIDER = /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/;
-// Pipes flatten to spaces, so this is the residue shape: `--- --- ---`.
-const FLAT_DIVIDER = /(?:^|\s)-{3,}\s+-{3,}(?:\s|$)/;
+// Table separators are legitimate inside fenced code, so the site-wide check blanks
+// fences first, then looks for a surviving divider or its flattened `---` residue.
 function withoutFences(markdown) {
   let inFence = false;
   return markdown
@@ -923,11 +984,22 @@ function withoutFences(markdown) {
     })
     .join('\n');
 }
-const mixedProse = withoutFences(stripTableSeparators(mixedSample));
+const HORIZONTAL_RULE = /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/;
+const straySeparator = (markdown) =>
+  stripTableSeparators(withoutFences(markdown))
+    .split('\n')
+    // A bare `---` is a thematic break, not a one-column divider.
+    .filter((line) => !HORIZONTAL_RULE.test(line))
+    .find(
+      (line) =>
+        TABLE_SEPARATOR.test(line) ||
+        // Inline code may quote `---` on purpose ("frontmatter 从第一行 `---` 开始").
+        /-{3,}/.test(markdownToText(line.replace(/`[^`\n]*`/g, ' '))),
+    );
 check(
-  !TABLE_DIVIDER.test(mixedProse) && !FLAT_DIVIDER.test(markdownToText(mixedProse)),
+  !straySeparator(mixedSample),
   'mixed document: the fenced sample must not trip the prose separator check',
-  mixedProse,
+  straySeparator(mixedSample) ?? '',
 );
 
 const markdownSources = [
@@ -935,39 +1007,82 @@ const markdownSources = [
   ...GUIDE_SLUGS.map((slug) => `src/content/guides/${slug}.md`),
 ];
 for (const file of markdownSources) {
-  const source = await readFile(join(root, file), 'utf8');
-  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
-  const prose = withoutFences(stripTableSeparators(body));
-  const strayDivider = prose.split('\n').find((line) => TABLE_DIVIDER.test(line));
-  check(!strayDivider, `${file}: table separator left outside fenced code`, strayDivider ?? '');
-  check(
-    !FLAT_DIVIDER.test(markdownToText(prose)),
-    `${file}: table separator flattened into prose`,
-    markdownToText(prose).slice(0, 200),
-  );
+  const body = stripFrontmatter(await readFile(join(root, file), 'utf8'));
+  const stray = straySeparator(body);
+  check(!stray, `${file}: table separator left outside fenced code`, stray ?? '');
 }
 
 // --- cost: break-even is an exact decimal ceiling, not an IEEE-754 quotient ---
-const { estimate } = await import('../src/lib/cost.ts');
-const tier20BreakEven = (input) =>
+const { estimate, describeBreakEven } = await import('../src/lib/cost.ts');
+const tier20 = (input) =>
   estimate({ days: 22, requestsPerDay: 30, fx: 7.2, ...input }).tiers.find(
     (tier) => tier.price === 20,
-  )?.breakEvenRequests;
+  );
+const tier20BreakEven = (input) => tier20(input)?.breakEvenRequests;
+const breakEvenText = (tier) => (tier ? describeBreakEven(tier) : '');
 check(
-  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.09 }) === 20_000_000,
+  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.09 }) === 20_000_000n,
   'cost: $20 break-even should be exactly 20,000,000 requests',
 );
 check(
-  tier20BreakEven({ inputTokens: 100, outputTokens: 100, priceIn: 0.04, priceOut: 1.96 }) === 100_000,
+  tier20BreakEven({ inputTokens: 100, outputTokens: 100, priceIn: 0.04, priceOut: 1.96 }) === 100_000n,
   'cost: $20 break-even should be exactly 100,000 requests',
 );
 check(
-  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.089999 }) === 20_000_221,
+  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.089999 }) ===
+    20_000_221n,
   'cost: a non-integral quotient should still round up',
 );
 check(
   tier20BreakEven({ inputTokens: 0, outputTokens: 0, priceIn: 1, priceOut: 1 }) === null,
   'cost: zero token spend should have no finite break-even',
+);
+
+// 17-digit quotient: Number() would round the last digit away (...664).
+const tinyPrice = tier20({ inputTokens: 1, outputTokens: 0, priceIn: 3e-10, priceOut: 0 });
+check(
+  tinyPrice?.breakEvenState === 'exact' && tinyPrice.breakEvenRequests === 66_666_666_666_666_667n,
+  'cost: a break-even above 2^53 must keep every digit',
+  String(tinyPrice?.breakEvenRequests),
+);
+check(
+  breakEvenText(tinyPrice).includes('66,666,666,666,666,667'),
+  'cost: the display must not round a 17-digit break-even',
+  breakEvenText(tinyPrice),
+);
+
+// 1e-306 per token is a positive charge whose break-even is ~2e313: overflow, not $0.
+const subnormalPrice = tier20({ inputTokens: 1, outputTokens: 0, priceIn: 1e-306, priceOut: 0 });
+check(
+  subnormalPrice?.breakEvenState === 'overflow' && subnormalPrice.breakEvenRequests === null,
+  'cost: a break-even beyond the display range is overflow, never Infinity',
+  String(subnormalPrice?.breakEvenRequests),
+);
+check(
+  breakEvenText(subnormalPrice).includes('超出可展示范围') &&
+    !breakEvenText(subnormalPrice).includes('当前单次费用为 $0'),
+  'cost: overflow must not be reported as zero cost',
+  breakEvenText(subnormalPrice),
+);
+
+// 1e-250 × 1e-250 underflows to 0 as a float, but the request is still paid.
+const underflow = tier20({ inputTokens: 1e-250, outputTokens: 1, priceIn: 1e-250, priceOut: 1e-306 });
+check(
+  underflow?.breakEvenState === 'overflow' && underflow.breakEvenRequests === null,
+  'cost: float underflow must fall back to the exact quotient, not Infinity',
+  String(underflow?.breakEvenRequests),
+);
+
+// A request that really costs $0 still reports zero cost.
+const zeroPrices = tier20({ inputTokens: 1000, outputTokens: 1000, priceIn: 0, priceOut: 0 });
+check(
+  zeroPrices?.breakEvenState === 'zero-cost' && zeroPrices.breakEvenRequests === null,
+  'cost: zero prices should be zero-cost',
+);
+check(
+  breakEvenText(zeroPrices).includes('当前单次费用为 $0，无有限盈亏平衡次数'),
+  'cost: zero cost should keep its message',
+  breakEvenText(zeroPrices),
 );
 
 console.log(`\n${checks - failures}/${checks} checks passed`);
