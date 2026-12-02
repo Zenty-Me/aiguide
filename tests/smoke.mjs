@@ -400,9 +400,8 @@ const markdownResidue = [
   ['link or image syntax', /!?\[[^\]\n]{1,120}\]\([^)\n]{1,200}\)/],
   ['leading heading marker', /^\s{0,3}#{1,6}\s/],
   ['bold markers', /\*\*[^*\n]{1,80}\*\*/],
-  ['table separator', /\|?\s*:?-{3,}:?\s*\|\s*:?-{3,}/],
-  // Pipes are flattened to spaces, so catch the residue shape too: `--- --- ---`.
-  ['table separator without pipes', /(?:^|\s)-{3,}\s+-{3,}(?:\s|$)/],
+  // Table separators are judged on the raw Markdown below: search text keeps
+  // fenced code on purpose, so a `--- ---` found here may be a code sample.
 ];
 for (const doc of searchIndex) {
   check(typeof doc.text === 'string' && doc.text.length > 400, `search doc ${doc.id}: body text too short`);
@@ -621,18 +620,78 @@ const homeArticleLinks = [...home.matchAll(/href="\/articles\/[^"]+\/"/g)].lengt
 check(homeArticleLinks < ARTICLE_IDS.length, `home should preview routes, not list all ${ARTICLE_IDS.length} articles`);
 
 // --- three-site catalog bridge -----------------------------------------------
+// Both catalog buttons are built by buildOutboundHref from site.json, so judge the
+// parsed href against that config: the CMS may add query/hash, switch the medium,
+// or turn UTM appending off. A missing or unparsable href is a reported failure,
+// never a thrown TypeError that aborts the remaining checks.
+function checkCatalogAnchor(
+  html,
+  markerAttr,
+  expectedRawUrl,
+  campaignSlug,
+  shop,
+  label,
+  report = check,
+) {
+  const anchorTag = html.match(new RegExp(`<a\\b[^>]*\\b${markerAttr}\\b[^>]*>`, 'i'))?.[0] ?? '';
+  if (!anchorTag) {
+    report(false, `${label}: catalog link markup not found`);
+    return;
+  }
+  const rawHref = anchorTag.match(/\bhref="([^"]*)"/)?.[1] ?? '';
+  let actual;
+  try {
+    actual = new URL(rawHref.replace(/&amp;/g, '&'));
+  } catch {
+    report(false, `${label}: catalog link href is not a valid URL (${JSON.stringify(rawHref)})`);
+    return;
+  }
+  let expected;
+  try {
+    expected = new URL(expectedRawUrl);
+  } catch {
+    report(false, `${label}: configured catalog URL is not valid (${expectedRawUrl})`);
+    return;
+  }
+  report(actual.origin === expected.origin, `${label}: catalog link changed origin (${actual.origin})`);
+  report(actual.pathname === expected.pathname, `${label}: catalog link changed path (${actual.pathname})`);
+  report(actual.hash === expected.hash, `${label}: catalog link dropped the hash (${actual.hash})`);
+  // Repeated keys keep every value: `?tag=a&tag=b` is one parameter, not just `a`.
+  const keys = new Set([...expected.searchParams.keys(), ...actual.searchParams.keys()]);
+  for (const key of keys) {
+    if (shop.appendUtm && key.startsWith('utm_')) continue;
+    const want = JSON.stringify(expected.searchParams.getAll(key));
+    const got = JSON.stringify(actual.searchParams.getAll(key));
+    report(want === got, `${label}: catalog link changed ${key} (${got}, expected ${want})`);
+  }
+  if (shop.appendUtm) {
+    if (shop.utmSource) {
+      report(
+        actual.searchParams.get('utm_source') === shop.utmSource,
+        `${label}: catalog link missing utm_source=${shop.utmSource}`,
+      );
+    }
+    if (shop.utmMedium) {
+      report(
+        actual.searchParams.get('utm_medium') === shop.utmMedium,
+        `${label}: catalog link missing utm_medium=${shop.utmMedium}`,
+      );
+    }
+    if (campaignSlug) {
+      report(
+        actual.searchParams.get('utm_campaign') === campaignSlug,
+        `${label}: catalog link missing utm_campaign=${campaignSlug}`,
+      );
+    }
+  }
+  report(/target="_blank"/.test(anchorTag), `${label}: catalog link must open a new tab`);
+  report(/rel="noopener nofollow"/.test(anchorTag), `${label}: catalog link must be noopener nofollow`);
+}
+
 const startIndex = htmlByPath.get('/start/index.html') ?? '';
 const catalogUrl = siteConfig.shop.catalogUrl ?? '';
 if (siteConfig.shop.enabled && catalogUrl) {
-  check(startIndex.includes(catalogUrl), '/start/: missing catalog link from site.json shop.catalogUrl');
-  check(startIndex.includes('utm_source=aiguide'), '/start/: catalog link missing utm_source=aiguide');
-  const catalogAnchor =
-    startIndex.match(new RegExp(`<a[^>]*href="${catalogUrl}[^"]*"[^>]*>`))?.[0] ?? '';
-  check(Boolean(catalogAnchor), '/start/: catalog link markup not found');
-  check(
-    /rel="noopener nofollow"/.test(catalogAnchor) && /target="_blank"/.test(catalogAnchor),
-    '/start/: catalog link must open in a new tab with rel="noopener nofollow"',
-  );
+  checkCatalogAnchor(startIndex, 'data-start-catalog', catalogUrl, 'start-table', siteConfig.shop, '/start/');
 }
 check(!home.includes('subkit.cc'), 'home: commercial outbound link must not appear on the landing page');
 
@@ -661,26 +720,7 @@ if (siteConfig.shop.enabled) {
     }
     // Compare the rendered URL, not string prefixes: the configured URL may carry
     // its own query/hash, and UTM params are appended after them.
-    const anchorTag = guideHtml.match(/<a\b[^>]*data-guide-catalog[^>]*>/i)?.[0] ?? '';
-    check(Boolean(anchorTag), `/start/${slug}/: catalog deep link markup not found`);
-    const rawHref = anchorTag.match(/\bhref="([^"]*)"/)?.[1] ?? '';
-    const actual = new URL(rawHref.replace(/&amp;/g, '&'));
-    const expected = new URL(entry.url);
-    check(actual.origin === expected.origin, `/start/${slug}/: catalog deep link changed origin (${actual.origin})`);
-    check(actual.pathname === expected.pathname, `/start/${slug}/: catalog deep link changed path (${actual.pathname})`);
-    check(actual.hash === expected.hash, `/start/${slug}/: catalog deep link dropped the hash (${actual.hash})`);
-    for (const [key, value] of expected.searchParams) {
-      if (key.startsWith('utm_')) continue;
-      check(
-        actual.searchParams.get(key) === value,
-        `/start/${slug}/: catalog deep link dropped ${key}=${value}`,
-      );
-    }
-    check(actual.searchParams.get('utm_source') === 'aiguide', `/start/${slug}/: catalog deep link missing utm_source`);
-    check(actual.searchParams.get('utm_medium') === 'referral', `/start/${slug}/: catalog deep link missing utm_medium`);
-    check(actual.searchParams.get('utm_campaign') === slug, `/start/${slug}/: catalog deep link missing utm_campaign`);
-    check(/target="_blank"/.test(anchorTag), `/start/${slug}/: catalog deep link must open a new tab`);
-    check(/rel="noopener nofollow"/.test(anchorTag), `/start/${slug}/: catalog deep link must be noopener nofollow`);
+    checkCatalogAnchor(guideHtml, 'data-guide-catalog', entry.url, slug, siteConfig.shop, `/start/${slug}/`);
   }
 }
 
@@ -731,6 +771,77 @@ for (const [raw, slug] of [
   check(taggedUrl.hash === source.hash, `buildOutboundHref dropped the hash from ${raw}`);
 }
 
+// Repeated keys and CMS UTM settings survive the outbound URL builder intact.
+const dupRaw = 'https://goods.subkit.cc/ai-account.html?tag=a&tag=b#price';
+const dupTagged = new URL(
+  buildOutboundHref(dupRaw, 'account-types', { appendUtm: true, utmSource: 'aiguide', utmMedium: 'partner' }),
+);
+check(
+  JSON.stringify(dupTagged.searchParams.getAll('tag')) === '["a","b"]',
+  `buildOutboundHref dropped a repeated key (${dupTagged.search})`,
+);
+check(dupTagged.searchParams.get('utm_medium') === 'partner', 'buildOutboundHref should use the configured utmMedium');
+check(dupTagged.searchParams.get('utm_campaign') === 'account-types', 'buildOutboundHref lost utm_campaign');
+check(dupTagged.hash === '#price', 'buildOutboundHref lost the hash');
+check(
+  buildOutboundHref(dupRaw, 'account-types', { appendUtm: false, utmSource: 'aiguide', utmMedium: 'referral' }) === dupRaw,
+  'buildOutboundHref must leave the URL untouched when appendUtm is off',
+);
+
+// A missing button or an unparsable href is reported, never thrown.
+const anchorReports = [];
+const collectAnchorReport = (ok, message) => anchorReports.push({ ok, message });
+checkCatalogAnchor(
+  '<p>no catalog link here</p>',
+  'data-guide-catalog',
+  dupRaw,
+  'account-types',
+  siteConfig.shop,
+  'missing',
+  collectAnchorReport,
+);
+checkCatalogAnchor(
+  '<a data-guide-catalog="true" href="" target="_blank" rel="noopener nofollow">x</a>',
+  'data-guide-catalog',
+  dupRaw,
+  'account-types',
+  siteConfig.shop,
+  'empty',
+  collectAnchorReport,
+);
+check(
+  anchorReports.length === 2 && anchorReports.every((entry) => entry.ok === false),
+  'checkCatalogAnchor should report a failure instead of throwing',
+  JSON.stringify(anchorReports),
+);
+// Same helper accepts a legitimately tagged link for a non-default campaign setup.
+const partnerShop = { appendUtm: true, utmSource: 'aiguide', utmMedium: 'partner' };
+const partnerHref = buildOutboundHref(dupRaw, 'account-types', partnerShop);
+checkCatalogAnchor(
+  `<a href="${partnerHref.replace(/&/g, '&amp;')}" data-guide-catalog="true" target="_blank" rel="noopener nofollow">x</a>`,
+  'data-guide-catalog',
+  dupRaw,
+  'account-types',
+  partnerShop,
+  'partner',
+  collectAnchorReport,
+);
+const offShop = { appendUtm: false, utmSource: 'aiguide', utmMedium: 'referral' };
+checkCatalogAnchor(
+  `<a href="${dupRaw.replace(/&/g, '&amp;')}" data-guide-catalog="true" target="_blank" rel="noopener nofollow">x</a>`,
+  'data-guide-catalog',
+  dupRaw,
+  'account-types',
+  offShop,
+  'utm-off',
+  collectAnchorReport,
+);
+check(
+  anchorReports.filter((entry) => entry.ok === false).length === 2,
+  'checkCatalogAnchor should accept valid partner / utm-off links',
+  JSON.stringify(anchorReports),
+);
+
 // Commercial outbound links stay inside /start/; content pages must stay clean.
 const commercialFreeRoutes = [
   '/index.html',
@@ -747,7 +858,7 @@ for (const id of ARTICLE_IDS) {
 }
 
 // markdownToText itself: header and cells survive, separator rows do not.
-const { markdownToText } = await import('../src/lib/markdown.ts');
+const { markdownToText, stripTableSeparators } = await import('../src/lib/markdown.ts');
 const tableSample = ['| 方案 | 月费 |', '| --- | --- |', '| Plus | $20 |', '| Pro | $200 |'].join('\n');
 const flattened = markdownToText(tableSample);
 check(
@@ -756,10 +867,107 @@ check(
   flattened,
 );
 check(!/-{3,}/.test(flattened), 'markdownToText left a table separator behind', flattened);
+const bareTable = ['方案 | 月费', '--- | ---', 'Plus | $20'].join('\n');
+const bareText = markdownToText(bareTable);
+check(
+  bareText.includes('方案') && bareText.includes('$20') && !bareText.includes('---'),
+  'markdownToText should clean a table without outer pipes',
+  bareText,
+);
 const fencedSample = ['```', '| a | b |', '| --- | --- |', '```'].join('\n');
 check(
   markdownToText(fencedSample).includes('---'),
   'markdownToText should not strip separators inside fenced code',
+);
+
+// A real table plus a fenced table sample: prose separators go, the sample stays.
+const mixedSample = [
+  '正文表格：',
+  '| 方案 | 月费 |',
+  '| --- | --- |',
+  '| Plus | $20 |',
+  '',
+  '代码块里的表格示例：',
+  '```md',
+  '| a | b |',
+  '| --- | --- |',
+  '```',
+].join('\n');
+const mixedText = markdownToText(mixedSample);
+check(
+  mixedText.includes('方案') && mixedText.includes('$20'),
+  'markdownToText dropped the real table in a mixed document',
+  mixedText,
+);
+check(
+  mixedText.includes('---'),
+  'markdownToText dropped the fenced table sample in a mixed document',
+  mixedText,
+);
+
+// Table separators are legitimate inside fenced code, so the site-wide check runs
+// on raw sources, where fences can still be told apart from prose.
+const TABLE_DIVIDER = /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/;
+// Pipes flatten to spaces, so this is the residue shape: `--- --- ---`.
+const FLAT_DIVIDER = /(?:^|\s)-{3,}\s+-{3,}(?:\s|$)/;
+function withoutFences(markdown) {
+  let inFence = false;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      if (/^\s{0,3}(?:```|~~~)/.test(line)) {
+        inFence = !inFence;
+        return '';
+      }
+      return inFence ? '' : line;
+    })
+    .join('\n');
+}
+const mixedProse = withoutFences(stripTableSeparators(mixedSample));
+check(
+  !TABLE_DIVIDER.test(mixedProse) && !FLAT_DIVIDER.test(markdownToText(mixedProse)),
+  'mixed document: the fenced sample must not trip the prose separator check',
+  mixedProse,
+);
+
+const markdownSources = [
+  ...ARTICLE_IDS.map((id) => `src/content/articles/${id}.md`),
+  ...GUIDE_SLUGS.map((slug) => `src/content/guides/${slug}.md`),
+];
+for (const file of markdownSources) {
+  const source = await readFile(join(root, file), 'utf8');
+  const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
+  const prose = withoutFences(stripTableSeparators(body));
+  const strayDivider = prose.split('\n').find((line) => TABLE_DIVIDER.test(line));
+  check(!strayDivider, `${file}: table separator left outside fenced code`, strayDivider ?? '');
+  check(
+    !FLAT_DIVIDER.test(markdownToText(prose)),
+    `${file}: table separator flattened into prose`,
+    markdownToText(prose).slice(0, 200),
+  );
+}
+
+// --- cost: break-even is an exact decimal ceiling, not an IEEE-754 quotient ---
+const { estimate } = await import('../src/lib/cost.ts');
+const tier20BreakEven = (input) =>
+  estimate({ days: 22, requestsPerDay: 30, fx: 7.2, ...input }).tiers.find(
+    (tier) => tier.price === 20,
+  )?.breakEvenRequests;
+check(
+  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.09 }) === 20_000_000,
+  'cost: $20 break-even should be exactly 20,000,000 requests',
+);
+check(
+  tier20BreakEven({ inputTokens: 100, outputTokens: 100, priceIn: 0.04, priceOut: 1.96 }) === 100_000,
+  'cost: $20 break-even should be exactly 100,000 requests',
+);
+check(
+  tier20BreakEven({ inputTokens: 1, outputTokens: 11, priceIn: 0.01, priceOut: 0.089999 }) === 20_000_221,
+  'cost: a non-integral quotient should still round up',
+);
+check(
+  tier20BreakEven({ inputTokens: 0, outputTokens: 0, priceIn: 1, priceOut: 1 }) === null,
+  'cost: zero token spend should have no finite break-even',
 );
 
 console.log(`\n${checks - failures}/${checks} checks passed`);

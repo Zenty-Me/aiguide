@@ -446,6 +446,27 @@ check(
   `tool: exact break-even should be 100,000 requests (got ${exactBreak})`,
 );
 
+// Large exact quotients: 1 in + 11 out at $0.01 / $0.09 per 1M is $0.000001 per
+// call, so $20 is exactly 20,000,000 calls. Float division drifts past 1e-9 here.
+await page.fill('[data-calc-input]', '1');
+await page.fill('[data-calc-output]', '11');
+await page.fill('[data-calc-price-in]', '0.01');
+await page.fill('[data-calc-price-out]', '0.09');
+const largeExactBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(
+  largeExactBreak.includes('20,000,000') && !largeExactBreak.includes('20,000,001'),
+  `tool: $20 break-even should be exactly 20,000,000 requests (got ${largeExactBreak})`,
+);
+
+// Just below an integral quotient: 0.01 + 11 × $0.089999 = $0.999989 per 1M
+// tokens, so 20 / (0.999989 / 1e6) rounds up to 20,000,221.
+await page.fill('[data-calc-price-out]', '0.089999');
+const roundedUpBreak = ((await page.locator('[data-calc-tier="20"] [data-calc-tier-break]').textContent()) ?? '').trim();
+check(
+  roundedUpBreak.includes('20,000,221'),
+  `tool: a non-integral break-even should round up (got ${roundedUpBreak})`,
+);
+
 // Back to defaults before the screenshot.
 await page.selectOption('[data-calc-preset]', 'daily');
 await page.fill('[data-calc-days]', '22');

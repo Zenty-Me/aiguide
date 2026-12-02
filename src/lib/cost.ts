@@ -148,20 +148,70 @@ export function estimate(input: CostInput, tierPrices = TIER_PRICES): CostEstima
         price,
         state,
         deltaUsd: Math.abs(diff),
-        breakEvenRequests: perRequestUsd > 0 ? breakEvenRequests(price, perRequestUsd) : null,
+        breakEvenRequests:
+          perRequestUsd > 0
+            ? breakEvenRequests(price, input.inputTokens, input.priceIn, input.outputTokens, input.priceOut)
+            : null,
       };
     }),
   };
 }
 
+/** Exact decimal parts of a positive finite number: `coef × 10^exp`. */
+function toDecimal(value: number): [bigint, number] {
+  if (!(value > 0) || !Number.isFinite(value)) return [0n, 0];
+  const [mantissa, exponent = '0'] = value.toExponential().split('e');
+  const [whole, fraction = ''] = mantissa.split('.');
+  return [BigInt(`${whole}${fraction}`), Number(exponent) - fraction.length];
+}
+
+/** Largest exponent span kept as BigInt; beyond it the power of ten is impractical. */
+const MAX_EXP_SPAN = 400;
+
 /**
- * `Math.ceil(20 / 0.0002)` yields 100001 because of IEEE-754 rounding, so snap a
- * mathematically integral quotient before rounding up.
+ * Requests per month at which `planUsd` equals token spend, rounded up.
+ *
+ * IEEE-754 division rounds `20 / 0.000001` to `20000000.000000004`, which any
+ * fixed epsilon misses at large quotients. The inputs are decimals typed by the
+ * reader, so compute the quotient as an exact BigInt ratio instead.
  */
-function breakEvenRequests(planUsd: number, perRequestUsd: number): number {
-  const raw = planUsd / perRequestUsd;
-  const nearest = Math.round(raw);
-  return Math.abs(raw - nearest) < 1e-9 ? nearest : Math.ceil(raw);
+function breakEvenRequests(
+  planUsd: number,
+  inputTokens: number,
+  priceIn: number,
+  outputTokens: number,
+  priceOut: number,
+): number | null {
+  // `planUsd * 1e6` without the multiply: 0.1 * 1e6 is 100000.00000000001 in IEEE-754.
+  const [planCoef, planExp] = toDecimal(planUsd);
+  const planPower = planExp + 6;
+  const terms: Array<[bigint, number]> = [];
+  const addTerm = (tokens: number, price: number) => {
+    const [tokenCoef, tokenExp] = toDecimal(tokens);
+    const [priceCoef, priceExp] = toDecimal(price);
+    if (tokenCoef === 0n || priceCoef === 0n) return;
+    terms.push([tokenCoef * priceCoef, tokenExp + priceExp]);
+  };
+  addTerm(inputTokens, priceIn);
+  addTerm(outputTokens, priceOut);
+  if (terms.length === 0) return null;
+
+  const exponents = [planPower, ...terms.map(([, exp]) => exp)];
+  const minExp = Math.min(...exponents);
+  if (Math.max(...exponents) - minExp > MAX_EXP_SPAN) {
+    const perRequestUsd =
+      (inputTokens / 1e6) * priceIn + (outputTokens / 1e6) * priceOut;
+    return perRequestUsd > 0 && Number.isFinite(perRequestUsd)
+      ? Math.ceil(planUsd / perRequestUsd)
+      : null;
+  }
+
+  const scale = (coef: bigint, exp: number) => coef * 10n ** BigInt(exp - minExp);
+  const numerator = scale(planCoef, planPower);
+  const denominator = terms.reduce((sum, [coef, exp]) => sum + scale(coef, exp), 0n);
+  if (denominator === 0n) return null;
+  const quotient = Number((numerator + denominator - 1n) / denominator);
+  return Number.isFinite(quotient) ? quotient : null;
 }
 
 const integer = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 0 });
