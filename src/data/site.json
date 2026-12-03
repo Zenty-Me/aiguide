@@ -9,7 +9,7 @@
   "ogImage": "/og-default.png",
   "shop": {
     "enabled": true,
-    "url": "https://subkit.cc",
+    "url": "https://www.subkit.cc",
     "label": "前往 SubKit 商店（subkit.cc）",
     "appendUtm": true,
     "utmSource": "aiguide",
