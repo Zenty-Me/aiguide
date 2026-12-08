@@ -27,6 +27,7 @@
     "codex-permissions",
     "codex-project-context",
     "codex-quota-credits-reset",
+    "codex-resume-session",
     "codex-windows-setup",
     "codex-worktrees",
     "mcp-boundaries",
