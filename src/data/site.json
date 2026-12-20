@@ -2,15 +2,15 @@
   "name": "Zenty AI Guide",
   "shortName": "AI Guide",
   "title": "Zenty AI Guide — AI 编程与 Agent 开发实战指南",
-  "description": "面向中文开发者的 AI 编程实战指南：Codex、Antigravity、MCP、Skills 与 Agent 自动化，从第一次真实任务到有检查点的流水线。",
+  "description": "面向中文开发者的 AI 编程实战指南：Codex、Claude Code、MCP、Skills 与 Agent 自动化，从第一次真实任务到有检查点的流水线。",
   "url": "https://aiguide.zenty.top",
   "locale": "zh-CN",
   "author": "Zenty",
   "ogImage": "/og-default.png",
   "shop": {
     "enabled": true,
-    "url": "https://www.subkit.cc",
-    "label": "前往 SubKit 商店（subkit.cc）",
+    "url": "https://shop.subkit.cc",
+    "label": "前往 SubKit 商店（shop.subkit.cc）",
     "appendUtm": true,
     "utmSource": "aiguide",
     "utmMedium": "referral",
@@ -18,39 +18,39 @@
     "articleBody": "上面这些步骤默认你已经有一个能登录的账号，或者一串可用的 API Key。如果还没有，或者不确定自己缺的是哪一种，先看「起步」栏目：它讲清了订阅、API Key 与转手账号的区别，钱花在哪里，以及怎么判断一个渠道值不值得买。",
     "guideTitle": "已经想清楚要哪一种了？",
     "guideBody": "这里只讲判断标准，不代办任何账号。如果你已经决定要开通，可以直接前往 SubKit 商店查看规格与价格；不确定该买哪种，先回到上面那张对照表。",
-    "catalogUrl": "https://goods.subkit.cc/ai-account.html",
+    "catalogUrl": "https://www.subkit.cc/ai-account.html",
     "catalogLabel": "查看 SubKit 全站套餐与核对价目表",
     "guideCatalogMap": {
       "account-types": {
-        "url": "https://goods.subkit.cc/ai-account.html",
+        "url": "https://www.subkit.cc/ai-account.html",
         "label": "查看 SubKit 全站路线与核对价目表"
       },
       "chatgpt-plus-vs-pro": {
-        "url": "https://goods.subkit.cc/chatgpt-pro.html",
+        "url": "https://www.subkit.cc/chatgpt-pro.html",
         "label": "查看 ChatGPT Plus / Pro 三档核对报价"
       },
       "claude-pro-limits": {
-        "url": "https://goods.subkit.cc/claude-pro.html",
+        "url": "https://www.subkit.cc/claude-pro.html",
         "label": "查看 Claude Pro / Max 核对报价与交付说明"
       },
       "cost-paths": {
-        "url": "https://goods.subkit.cc/ai-account.html",
+        "url": "https://www.subkit.cc/ai-account.html",
         "label": "查看各路线参考价与核价日期"
       },
       "google-antigravity-eligibility": {
-        "url": "https://goods.subkit.cc/gmail.html",
+        "url": "https://www.subkit.cc/gmail.html",
         "label": "查看谷歌邮箱、接码与首登协助规格"
       },
       "gpt-plus-vs-api": {
-        "url": "https://goods.subkit.cc/chatgpt-plus.html",
+        "url": "https://www.subkit.cc/chatgpt-plus.html",
         "label": "查看 ChatGPT Plus 与 Codex 点数参考价"
       },
       "monthly-vs-yearly": {
-        "url": "https://goods.subkit.cc/chatgpt-plus.html",
+        "url": "https://www.subkit.cc/chatgpt-plus.html",
         "label": "查看月卡与年卡参考价及质保边界"
       },
       "pick-a-seller": {
-        "url": "https://goods.subkit.cc/",
+        "url": "https://www.subkit.cc/",
         "label": "查看 SubKit 核价日期与售后边界说明"
       }
     }

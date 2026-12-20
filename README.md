@@ -76,7 +76,9 @@ featured: false
 ---
 ```
 
-`setupNote: true` 会在正文末尾追加一块「账号与额度」提示，只链接 `/start/`，不出现任何外部商店地址——商业链接仅出现在「起步」指南页。目前挂在需要登录/配置的 9 篇上（安装、Windows 环境、第一次任务、权限、项目上下文、CLAUDE.md 等）。
+`setupNote: true` 会在正文末尾追加一块「账号与额度」提示，只链接 `/start/`，不出现任何外部商店地址——商业链接仅出现在「起步」指南页。目前挂在 24 篇需要登录或配置的文章上（安装登录、MCP 接入、权限与记忆、故障排查、限额与计费排错、评审与子代理、Windows 环境、配置分层、会话恢复、worktree 等）。
+
+商业外链分两个域：自助交易商店在 `shop.subkit.cc`（支付宝 / USDT 直付，登录后可用微信充值余额），由 `src/data/site.json` 的 `shop.url` 控制；静态选品目录在 `www.subkit.cc`，由 `catalogUrl` 与 `guideCatalogMap` 控制，并经 `src/lib/goods.ts` 白名单过滤（只放行根路径与单层 `.html`）。
 
 「起步」是独立集合 `src/content/guides/*.md`，URL 为 `/start/<slug>/`，frontmatter 用 `kicker`（栏目标签）、`order`、`faq`（对象数组，用于 FAQPage 结构化数据）而不是 `category`。它不进入六条学习路线，也不计入主题分类。
 

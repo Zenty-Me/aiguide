@@ -18,7 +18,7 @@
   },
   {
     "code": "ROUTE 02",
-    "title": "Antigravity：把日常协作固定下来",
+    "title": "Claude Code：把日常协作固定下来",
     "summary": "从安装登录和项目记忆开始，依次进入日常工作流、权限、MCP 接入、独立评审与子代理；最后用故障排查把前面几步串起来。目标是一条每次都能复跑的协作路径。",
     "steps": [
       { "id": "claude-code-install", "label": "安装与登录：验证命令可用" },

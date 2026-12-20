@@ -1,12 +1,12 @@
 ---
-title: "Google Antigravity 登录提示「地区不可用 / 不符合资格」怎么排查"
-description: "针对 Google Antigravity 常见报错「account is ineligible / not available in your location」，按账号关联地区、账号类型、年龄验证、Google One AI 区域差异与第三方工具风控五层逐项排查。"
+title: "Antigravity eligibility check failed：反重力地区不可用怎么解决"
+description: "出现 eligibility check failed: your current account is not eligible for Antigravity，因为账号关联地区不可用？别急着换 IP：按账号条款地区、账号类型、年龄验证、Google One 订阅区域与第三方工具风控五层定位，并给出修复原号或换号的取舍。"
 kicker: "账号排查"
 order: 8
-updatedAt: 2026-12-01
+updatedAt: 2026-12-20
 faq:
-  - q: "已经挂了美国代理、Google 付款资料也改成了美国，为什么还提示地区不可用？"
-    a: "仅更换代理 IP 或修改 Google Payments / Google Play 的地区，并不能证明账号在 Google 条款（Terms of Service）下关联的国家/地区已变更。Antigravity 校验的是后者，它必须位于官方支持列表内。先打开 Google 条款页确认账号当前关联地区，不符时按官方表单提交变更申请，再等审核结果。"
+  - q: "Antigravity 提示 eligibility check failed、反重力地区不可用怎么解决？"
+    a: "先读整句：eligibility check failed 后面的 “your current account is not eligible for Antigravity, because it is not currently available in your location” 说明账号资格与账号关联地区两项都没通过。仅更换代理 IP 或修改 Google Payments / Google Play 的地区，并不能证明账号在 Google 条款（Terms of Service）下关联的国家/地区已变更。先打开 Google 条款页确认账号当前关联地区，不符时按官方表单提交变更申请；再按账号类型、年龄验证与订阅区域逐层排除。原号确实修不动时，再用地区合规的个人 Gmail 账号或 Google Cloud 按量计费作为替代。"
   - q: "公司域名邮箱（Google Workspace）能用 Google Antigravity 吗？"
     a: "自建域名的 Workspace 或 Cloud Identity 账号（哪怕只有一个人）默认不包含 Antigravity 付费计划、更高额度或 AI 点数，只给一份有限的体验额度，前提是管理员没有关闭个人访问。需要更高用量时，官方给的三条路是换个人 Gmail 账号、用自有 Google Cloud 项目走按 token 付费，或由管理员开通 Gemini Enterprise 许可证。"
   - q: "Google AI Pro 试用版和付费版在 Antigravity 里有区别吗？"
@@ -14,6 +14,10 @@ faq:
   - q: "可以把 Antigravity 登录或 agy -p 接到第三方编程代理工具里吗？"
     a: "不行。官方 FAQ 把在第三方软件或代理工具中使用消费级 Antigravity 登录（包括把 agy -p 无头模式包装进其他编程 Agent、做自动化切号轮换）列为违反条款的行为，可能导致账号受限或封禁。需要接入第三方 Agent 时，应使用 Gemini Enterprise 或 Google AI Studio 的 API Key。"
 ---
+
+## 先说结论：这句报错是什么意思
+
+`eligibility check failed: your current account is not eligible for Antigravity, because it is not currently available in your location.` 这句话的意思是：这个 Google 账号当前不符合 Antigravity 资格，且账号关联地区不在支持范围内。反重力地区不可用的常见原因不是网络出口，而是账号在 Google 条款下关联的国家/地区没有变更——换代理、改 Google Payments 或 Google Play 地区、清缓存都不会改变它。先确认条款关联地区，再依次检查账号类型、年龄验证、订阅区域与第三方工具使用方式。
 
 ## 先说范围
 
@@ -26,10 +30,11 @@ faq:
 典型的拦截文案是：
 
 ```text
-Sorry, this account is ineligible to use Antigravity.
-Your current account is not eligible for Antigravity,
+eligibility check failed: your current account is not eligible for antigravity,
 because it is not currently available in your location.
 ```
+
+有的界面会先显示一行 `Sorry, this account is ineligible to use Antigravity.`，后半句相同。
 
 这句话把两个原因合并在一句里：**账号不符合资格**，以及**所在地区不可用**。它的措辞容易让人直接去做“换 IP”的动作，但真正被校验的维度有五个，顺序如下。
 

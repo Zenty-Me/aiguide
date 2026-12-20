@@ -7,6 +7,7 @@ difficulty: 进阶
 order: 110
 tags: ["Codex", "CLI", "config.toml", "Profile", "配置管理"]
 featured: false
+setupNote: true
 faq:
   - q: "为什么在 config.toml 里写 [profiles.work] 和 profile = \"work\" 会报错？"
     a: "从 Codex 0.134.0 起，--profile 不再读取 config.toml 内的 [profiles.<name>] 表，顶层 profile = \"<name>\" 也已停用。需要改为在 ~/.codex/ 下新建独立的 <name>.config.toml，直接写顶层配置键，并用 codex --profile <name> 调用。"

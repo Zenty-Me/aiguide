@@ -1,5 +1,34 @@
 [
   {
+    "date": "2026-12-20",
+    "label": "新增 Claude Code 限额排查与 Codex 登录计费排错教程",
+    "items": [
+      "新增 Claude Code 429 与 5 小时限额教程：按报错文本区分会话、周、模型家族与服务端限流，用 /usage、/context 记录两周消耗，给出节流清单和 Pro / Max 5x / 20x 选型表。",
+      "新增 Codex CLI 登录与计费排错教程：覆盖浏览器回调、本机 1455 端口占用、地区限制、ChatGPT 订阅与 API Key 计费混淆、Credits 与 API 额度用尽的分层检查。"
+    ]
+  },
+  {
+    "date": "2026-12-10",
+    "label": "新增 Codex CLI 接入 MCP 服务器教程",
+    "items": [
+      "拆开 stdio 与 streamable HTTP 两种传输，实测 codex mcp add / list / get / remove，并复现重复注册、工具审批与 required 服务器缺失三类真实报错。"
+    ]
+  },
+  {
+    "date": "2026-12-09",
+    "label": "新增 Codex CLI config.toml 与分层 profile 配置教程",
+    "items": [
+      "按官方配置优先级拆解 ~/.codex/config.toml、独立 <name>.config.toml 与受信任项目 .codex/config.toml 的覆盖关系，并给出 codex-cli 0.172.0 实测验证步骤。"
+    ]
+  },
+  {
+    "date": "2026-12-08",
+    "label": "新增 Codex 会话恢复与分叉教程",
+    "items": [
+      "在原项目目录用 codex resume 找回对话，换目录时用 --all 定位旧会话，并分清 resume、--last 与 fork 的适用场景。"
+    ]
+  },
+  {
     "date": "2026-12-01",
     "label": "补齐 Codex 额度机制、切号排错与选型排查指南",
     "items": [
@@ -14,10 +43,10 @@
     "date": "2026-11-14",
     "label": "教程扩充：六个主题路线",
     "items": [
-      "教程扩充到 36 篇，覆盖 Codex、Antigravity、MCP、Skills、Agent 与自动化六个主题，每个主题都有一条从入门到协作的完整顺序。",
+      "教程扩充到 36 篇，覆盖 Codex、Claude Code、MCP、Skills、Agent 与自动化六个主题，每个主题都有一条从入门到协作的完整顺序。",
       "学习路线拆成六条，补齐安装登录、Windows 环境、权限控制、排错、子代理与评估等步骤；Windows 作为可选环境分支，不影响主线阅读。",
       "首页只预览每条路线的前三步，完整步骤放在学习路线页，想按顺序读时不用来回翻找。",
-      "上一篇与下一篇改为在同一主题内衔接，读完 Codex 不会再跳到 Antigravity。",
+      "上一篇与下一篇改为在同一主题内衔接，读完 Codex 不会再跳到 Claude Code。",
       "搜索、RSS 与站点地图覆盖全部教程，新增内容同样可以站内检索和订阅。"
     ]
   },
@@ -38,7 +67,7 @@
     "label": "首版本地完成",
     "items": [
       "完成首页、学习路线、主题分类、全部教程、搜索、关于与更新日志页面，首版本地构建通过，尚未发布到线上。",
-      "建立三条学习路线：Codex 入门、Antigravity 工作流、Agent 到自动化。",
+      "建立三条学习路线：Codex 入门、Claude Code 工作流、Agent 到自动化。",
       "加入站内全文搜索（构建时生成索引，浏览器本地匹配）、RSS、站点地图与结构化数据；部署流程与域名配置见 README。",
       "支持深色模式、阅读进度、目录定位与代码块一键复制。"
     ]

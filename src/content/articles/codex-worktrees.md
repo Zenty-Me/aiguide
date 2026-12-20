@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 80
 tags: ["Codex", "Git", "worktree", "并行开发", "分支"]
 featured: false
+setupNote: true
 faq:
   - q: "worktree 与复制仓库怎么选？"
     a: "工作树共享同一个仓库的对象库、引用和历史，只是多个检出目录各自停在不同分支；复制目录会让两份历史慢慢分叉，在同一目录开两个会话又会互相覆盖未提交改动。"

@@ -1,9 +1,9 @@
 /**
- * Whitelist and UTM helpers for the goods.subkit.cc static reference pages.
+ * Whitelist and UTM helpers for the www.subkit.cc static reference pages.
  * Kept dependency-free so tests can import this file directly under Node.
  */
 
-const GOODS_ORIGIN = 'https://goods.subkit.cc';
+const GOODS_ORIGIN = 'https://www.subkit.cc';
 /** `/` or one flat static page such as `/chatgpt-plus.html`. */
 const STATIC_PAGE = /^\/(?:[a-z0-9][a-z0-9_-]*\.html)?$/i;
 const CONTROL_BACKSLASH_OR_SPACE = /[\u0000-\u001f\u007f\\\s]/;
@@ -16,7 +16,7 @@ export interface GoodsLinkOptions {
   utmMedium: string;
 }
 
-/** Only https://goods.subkit.cc static pages may be linked from guide pages. */
+/** Only https://www.subkit.cc static pages may be linked from guide pages. */
 export function isAllowedGoodsUrl(rawUrl: string): boolean {
   const raw = rawUrl.trim();
   // Query strings may legitimately contain dots and percent escapes; only the

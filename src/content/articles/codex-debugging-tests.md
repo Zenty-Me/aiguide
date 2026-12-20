@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 50
 tags: ["Codex", "测试", "调试", "Node.js", "代码审查"]
 featured: false
+setupNote: true
 faq:
   - q: "为什么修测试前要先提交基线？"
     a: "因为 git diff 只对比已提交内容，没有基线就分不清哪些是你写的、哪些是 Codex 改的，也看不出测试文件有没有被动过。"

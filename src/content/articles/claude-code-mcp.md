@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 150
 tags: ["Claude Code", "MCP", "stdio", "工具集成", "配置"]
 featured: false
+setupNote: true
 faq:
   - q: "接入 MCP 前要先确认什么？"
     a: "先确认服务器本身可运行：build/index.js 存在、node 在 PATH 中、且能返回工具列表。stdio 服务器启动后等待 JSON-RPC 输入是正常现象，不要以为它卡住，调试日志应写 stderr 而不是 stdout。"

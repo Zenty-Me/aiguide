@@ -46,7 +46,7 @@ content:
         options:
           values:
             - { value: codex, label: Codex }
-            - { value: claude-code, label: Antigravity }
+            - { value: claude-code, label: Claude Code }
             - { value: agent, label: Agent }
             - { value: mcp, label: MCP }
             - { value: skills, label: Skills }
@@ -231,7 +231,7 @@ content:
           - name: url
             label: 渠道目标地址
             type: string
-            description: 如 https://goods.subkit.cc/ 或 https://subkit.cc/?from=51518
+            description: 自助交易商店地址，如 https://shop.subkit.cc/（静态选品目录见 catalogUrl）
           - name: label
             label: 外链按钮文案
             type: string
@@ -260,7 +260,7 @@ content:
             label: 全站套餐目录地址（起步页对照表下方）
             type: string
             required: false
-            description: 留空则不展示目录链接；启用渠道外链关闭时同样不展示。
+            description: 静态选品目录地址，如 https://www.subkit.cc/ai-account.html（白名单见 src/lib/goods.ts）。留空则不展示目录链接；启用渠道外链关闭时同样不展示。
           - name: catalogLabel
             label: 目录链接文案
             type: string

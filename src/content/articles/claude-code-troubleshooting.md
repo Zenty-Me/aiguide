@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 180
 tags: ["Claude Code", "故障排查", "诊断", "MCP", "权限"]
 featured: false
+setupNote: true
 faq:
   - q: "遇到故障第一步应该先做什么"
     a: "先做只读分诊：看安装用 claude doctor，看认证用 claude auth status，看记忆用 /context all，看规则用 /permissions，看 MCP 用 claude mcp list；这些检查都不改变状态，拿到证据后再做单变量的最小修复。"

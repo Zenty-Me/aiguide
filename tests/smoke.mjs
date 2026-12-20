@@ -713,20 +713,37 @@ function checkCatalogAnchor(
 
 const startIndex = htmlByPath.get('/start/index.html') ?? '';
 const catalogUrl = siteConfig.shop.catalogUrl ?? '';
+const originOf = (rawUrl) => {
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return '';
+  }
+};
+check(
+  !siteConfig.shop.url || originOf(siteConfig.shop.url) === 'https://shop.subkit.cc',
+  'site.json shop.url must stay on shop.subkit.cc',
+  siteConfig.shop.url,
+);
 if (siteConfig.shop.enabled && catalogUrl) {
+  check(
+    originOf(catalogUrl) === 'https://www.subkit.cc',
+    'site.json shop.catalogUrl must stay on www.subkit.cc',
+    catalogUrl,
+  );
   checkCatalogAnchor(startIndex, 'data-start-catalog', catalogUrl, 'start-table', siteConfig.shop, '/start/');
 }
 check(!home.includes('subkit.cc'), 'home: commercial outbound link must not appear on the landing page');
 
-// --- guide catalog deep links (whitelisted goods.subkit.cc) -------------------
+// --- guide catalog deep links (whitelisted www.subkit.cc) ----------------------
 // The map is optional per guide: CMS editors may publish a guide with no vetted
 // commercial page, and that guide must simply render without the second button.
 const guideCatalogMap = siteConfig.shop.guideCatalogMap ?? {};
 for (const [slug, entry] of Object.entries(guideCatalogMap)) {
   if (!GUIDE_SLUGS.includes(slug)) continue;
   check(
-    /^https:\/\/goods\.subkit\.cc\//.test(entry.url),
-    `guideCatalogMap.${slug}: url must stay on goods.subkit.cc`,
+    /^https:\/\/www\.subkit\.cc\//.test(entry.url),
+    `guideCatalogMap.${slug}: url must stay on www.subkit.cc`,
     entry.url,
   );
 }
@@ -750,36 +767,41 @@ if (siteConfig.shop.enabled) {
 // Whitelist behaviour itself, independent of what site.json happens to contain.
 const { isAllowedGoodsUrl, buildOutboundHref } = await import('../src/lib/goods.ts');
 for (const allowed of [
-  'https://goods.subkit.cc/',
-  'https://goods.subkit.cc/chatgpt-plus.html',
-  'https://goods.subkit.cc/ai-account.html?variant=plus#price',
+  'https://www.subkit.cc/',
+  'https://www.subkit.cc/chatgpt-plus.html',
+  'https://www.subkit.cc/ai-account.html?variant=plus#price',
   // Dot segments and %2e are only illegal in the path, not in query values.
-  'https://goods.subkit.cc/ai-account.html?range=1..5',
-  'https://goods.subkit.cc/ai-account.html?model=gpt%2E5',
+  'https://www.subkit.cc/ai-account.html?range=1..5',
+  'https://www.subkit.cc/ai-account.html?model=gpt%2E5',
 ]) {
-  check(isAllowedGoodsUrl(allowed), `goods whitelist should allow ${allowed}`);
+  check(isAllowedGoodsUrl(allowed), `catalog whitelist should allow ${allowed}`);
 }
 for (const rejected of [
-  'http://goods.subkit.cc/chatgpt-plus.html',
-  'https://goods.subkit.cc:8443/chatgpt-plus.html',
-  'https://user:pass@goods.subkit.cc/chatgpt-plus.html',
-  'https://goods.subkit.cc/../etc/passwd',
-  'https://goods.subkit.cc/%2e%2e/admin.html',
-  'https://goods.subkit.cc/\\evil.html',
-  'https://goods.subkit.cc/chatgpt-plus.html\nSet-Cookie: x=1',
-  'https://goods.subkit.cc/scripts/evil.html',
-  'https://goods.subkit.cc/chatgpt-plus.php',
-  'https://evil-goods.subkit.cc/chatgpt-plus.html',
-  'https://goods.subkit.cc.evil.test/chatgpt-plus.html',
+  'http://www.subkit.cc/chatgpt-plus.html',
+  'https://www.subkit.cc:8443/chatgpt-plus.html',
+  'https://user:pass@www.subkit.cc/chatgpt-plus.html',
+  'https://www.subkit.cc/../etc/passwd',
+  'https://www.subkit.cc/%2e%2e/admin.html',
+  'https://www.subkit.cc/\\evil.html',
+  'https://www.subkit.cc/chatgpt-plus.html\nSet-Cookie: x=1',
+  'https://www.subkit.cc/scripts/evil.html',
+  'https://www.subkit.cc/chatgpt-plus.php',
+  'https://evil-www.subkit.cc/chatgpt-plus.html',
+  'https://www.subkit.cc.evil.test/chatgpt-plus.html',
+  // Apex redirects to www and the self-serve shop is not a static catalog page.
+  'https://subkit.cc/ai-account.html',
+  'https://shop.subkit.cc/ai-account.html',
+  // The old catalog origin must stay out after the domain swap.
+  'https://goods.subkit.cc/chatgpt-plus.html',
   'javascript:alert(1)',
   '',
 ]) {
-  check(!isAllowedGoodsUrl(rejected), `goods whitelist must reject ${JSON.stringify(rejected)}`);
+  check(!isAllowedGoodsUrl(rejected), `catalog whitelist must reject ${JSON.stringify(rejected)}`);
 }
 for (const [raw, slug] of [
-  ['https://goods.subkit.cc/chatgpt-plus.html?from=guide#plans', 'pick-a-seller'],
-  ['https://goods.subkit.cc/ai-account.html?range=1..5', 'account-types'],
-  ['https://goods.subkit.cc/ai-account.html?model=gpt%2E5', 'account-types'],
+  ['https://www.subkit.cc/chatgpt-plus.html?from=guide#plans', 'pick-a-seller'],
+  ['https://www.subkit.cc/ai-account.html?range=1..5', 'account-types'],
+  ['https://www.subkit.cc/ai-account.html?model=gpt%2E5', 'account-types'],
 ]) {
   const source = new URL(raw);
   const taggedUrl = new URL(
@@ -795,7 +817,7 @@ for (const [raw, slug] of [
 }
 
 // Repeated keys and CMS UTM settings survive the outbound URL builder intact.
-const dupRaw = 'https://goods.subkit.cc/ai-account.html?tag=a&tag=b#price';
+const dupRaw = 'https://www.subkit.cc/ai-account.html?tag=a&tag=b#price';
 const dupTagged = new URL(
   buildOutboundHref(dupRaw, 'account-types', { appendUtm: true, utmSource: 'aiguide', utmMedium: 'partner' }),
 );

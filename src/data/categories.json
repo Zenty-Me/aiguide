@@ -15,11 +15,11 @@
   },
   {
     "slug": "claude-code",
-    "name": "Antigravity",
-    "latin": "Antigravity",
+    "name": "Claude Code",
+    "latin": "CLAUDE CODE",
     "blurb": "从安装到子代理协作",
-    "description": "用 Antigravity 承担日常开发：从安装登录与项目记忆开始，固定工作流、划清权限，再把 MCP、评审与子代理接进同一条协作路径。",
-    "prerequisites": "有一个能运行测试的练手项目；改动前能通过 git 恢复。安装、登录与项目记忆在前两篇，不需要预装 Antigravity。",
+    "description": "用 Claude Code 承担日常开发：从安装登录与项目记忆开始，固定工作流、划清权限，再把 MCP、评审与子代理接进同一条协作路径。",
+    "prerequisites": "有一个能运行测试的练手项目；改动前能通过 git 恢复。安装、登录与项目记忆在前两篇，不需要预装 Claude Code。",
     "focus": [
       "/init 生成的项目记忆只是起点，过期约定要人工删掉。",
       "plan 模式先看方案，再按权限模式逐级放权，不要一上来就 bypassPermissions。",

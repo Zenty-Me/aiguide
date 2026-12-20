@@ -7,6 +7,7 @@ difficulty: 入门
 order: 105
 tags: ["Codex", "CLI", "会话恢复", "工作目录"]
 featured: false
+setupNote: true
 faq:
   - q: "Codex 上次的对话找不到了，先查什么？"
     a: "先回到上次启动 Codex 的项目目录，运行 codex resume。如果仍看不到，运行 codex resume --all，按 CWD 核对原工作目录。若上次跑的是 codex exec，还需把非交互会话纳入列表。"

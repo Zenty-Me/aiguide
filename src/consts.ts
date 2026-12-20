@@ -14,7 +14,7 @@ export interface ShopConfig {
   guideBody: string;
   catalogUrl?: string;
   catalogLabel?: string;
-  /** Per-guide static reference page on goods.subkit.cc, keyed by guide slug. */
+  /** Per-guide static reference page on www.subkit.cc, keyed by guide slug. */
   guideCatalogMap?: Record<string, { url: string; label: string }>;
 }
 
@@ -49,7 +49,7 @@ export { isAllowedGoodsUrl };
 
 /**
  * Static price/protection page for one guide. Returns null when the guide has no
- * entry or the configured URL leaves the goods.subkit.cc whitelist, so the
+ * entry or the configured URL leaves the www.subkit.cc whitelist, so the
  * component never renders an unvetted outbound link.
  */
 export function buildGuideCatalogLink(slug: string): { href: string; label: string } | null {

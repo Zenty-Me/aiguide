@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 170
 tags: ["Claude Code", "子代理", "代码评审", "权限", "Agent"]
 featured: false
+setupNote: true
 faq:
   - q: "子代理只读就等于安全隔离了吗"
     a: "不等于。默认子代理与主会话共享工作目录和文件系统，能读到主会话可读的文件；工具限制只是少给能力，开启 worktree 隔离也只是工作区隔离，都不是安全边界。"

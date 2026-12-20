@@ -1,17 +1,17 @@
 ---
-title: "Codex 切换账号、历史保留与登录验证排查：切号不丢本地记录，分清四层报错"
-description: "讲清 Codex CLI 切换账号时哪些数据留在本地、哪些跟随账号，给出不丢项目配置的安全切号流程，并按凭据冲突、回调代理、账号风控与额度四层定位登录失败与验证报错。"
+title: "Codex 怎么退出登录、切换账号：codex logout 命令步骤与登录排查"
+description: "Codex 退出登录用 codex logout，切换账号再 codex login，最后用 codex login status 验收；同时说明代码与项目配置为什么不会丢，以及切号后仍按旧账号计费、浏览器回调失败、账号风控与额度不足四层报错怎么定位。"
 category: codex
 publishedAt: 2026-12-01
-updatedAt: 2026-12-01
+updatedAt: 2026-12-20
 difficulty: 进阶
 order: 100
 tags: ["Codex", "切换账号", "登录排查", "认证", "故障排查"]
 featured: false
 setupNote: true
 faq:
-  - q: "Codex 换号登录会清空本地代码和项目配置吗？"
-    a: "不会。代码、Git 历史、AGENTS.md 和仓库内的项目配置都留在本地工作区，与登录状态无关；退出登录只清除缓存的凭据。会被换掉的只有 ~/.codex/auth.json 或系统钥匙串里的那一条登录记录，config.toml 里的模型、审批与沙箱设置仍然保留。"
+  - q: "Codex 怎么退出登录？切换账号的完整命令是什么？"
+    a: "退出登录用 codex logout，切到另一个账号再执行 codex login，最后用 codex login status 验收。顺序是先用 codex login status 记录当前是 ChatGPT 登录还是 API Key，再退出、用无痕窗口或独立浏览器配置文件登录目标账号；无图形界面或回调被拦时改用 codex login --device-auth。退出只清当前 home 目录下缓存的凭据，代码、Git 历史、AGENTS.md 与 ~/.codex/config.toml 都会保留；会被换掉的只有 ~/.codex/auth.json 或系统钥匙串里的那一条登录记录。"
   - q: "明明重新 codex login 登录了新号，为什么还是按旧账号或 API 计费？"
     a: "先看 codex login status 报告的已保存认证方式，再逐层往回查：非交互场景（如 codex exec）是否还设着 CODEX_API_KEY，它会被优先读取；~/.codex/config.toml 是否切换到了自定义 model_provider 并配置了对应的 env_key（常见写法是 OPENAI_API_KEY）。内置 openai provider 本身不读 OPENAI_API_KEY，所以它不会无条件盖过订阅登录；只有当配置把你导向了读这个变量的自定义 provider 时，请求才会走 API 费率。另一个来源是 npm 与官方脚本混装了两份 codex，实际执行的是旧的那一个。"
   - q: "无头服务器或代理环境下浏览器回调一直失败怎么办？"
@@ -19,6 +19,19 @@ faq:
   - q: "多设备或频繁切 IP 触发手机/账号验证怎么避免？"
     a: "把登录环境稳定下来：固定出口与常用设备、不要短时间跨区切换、不要多人共享同一账号并发跑长会话。风控触发后按提示完成验证即可，但反复触发会持续打断工作流，根本办法是让账号的登录地点与使用节奏保持可解释。"
 ---
+
+## 先给答案：Codex CLI 怎么退出登录、切换账号
+
+Codex CLI 退出登录用 `codex logout`，切换账号再执行 `codex login`，最后用 `codex login status` 确认已经换成目标账号。完整命令顺序如下：
+
+```bash
+codex login status   # 0 表示有凭据，同时看是 ChatGPT 登录还是 API Key
+codex logout         # 退出当前机器上的 Codex 登录
+codex login          # 登录目标账号；无图形界面或回调被拦时用 codex login --device-auth
+codex login status   # 再次确认认证方式已切换
+```
+
+关键前提是浏览器会话：用无痕窗口或独立的浏览器配置文件打开授权页，否则浏览器会自动带上旧账号的登录态，“切换”就变成了再登录一次旧号。`codex logout` 只清当前 home 目录下的凭据，Windows 原生、WSL 与远程服务器需要分别在各自环境执行。退出登录不会删除代码、Git 历史、`AGENTS.md` 或 `~/.codex/config.toml`，下一节把这三类数据分开列清楚。
 
 ## 目标：切号前先分清三类数据
 

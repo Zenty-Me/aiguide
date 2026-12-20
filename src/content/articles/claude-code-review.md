@@ -8,6 +8,7 @@ difficulty: 进阶
 order: 160
 tags: ["Claude Code", "代码评审", "Hooks", "CI"]
 featured: false
+setupNote: true
 faq:
   - q: "/review 与 /security-review 有什么区别"
     a: "两者不重叠。前者评审你指定的 diff、PR 编号或路径，关注能定位的一般问题；后者只看当前分支相对 origin 默认分支的差异，专找安全类问题。"

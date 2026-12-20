@@ -8,6 +8,7 @@ difficulty: 入门
 order: 130
 tags: ["Claude Code", "工作流", "权限模式", "CLAUDE.md"]
 featured: true
+setupNote: true
 faq:
   - q: "init 生成的 CLAUDE.md 能直接提交吗"
     a: "不要。模型总结出的命令经常差一点，例如把 pnpm test 写成 npm test，错误的记忆比没有更糟；生成后要逐条人工核对，只留构建命令、约定和边界三类内容。"
