@@ -10,6 +10,7 @@
     "automation-idempotency",
     "automation-pipeline",
     "automation-secrets",
+    "claude-code-hooks",
     "claude-code-install",
     "claude-code-mcp",
     "claude-code-memory",
