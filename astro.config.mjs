@@ -33,12 +33,18 @@ const captureOutDir = {
   },
 };
 
-/** Article dates live in the built JSON-LD, so the sitemap reuses them instead of parsing Markdown twice. */
+/** Content dates live in the built JSON-LD, so the sitemap reuses them instead of parsing Markdown twice. */
 async function articleLastmod(url) {
-  const id = url.match(/\/articles\/([^/]+)\/$/)?.[1];
-  if (!id) return undefined;
+  const article = url.match(/\/articles\/([^/]+)\/$/)?.[1];
+  const guide = url.match(/\/start\/([^/]+)\/$/)?.[1];
+  if (!article && !guide) return undefined;
   try {
-    const html = await readFile(join(outDir, 'articles', id, 'index.html'), 'utf8');
+    const html = await readFile(
+      article
+        ? join(outDir, 'articles', article, 'index.html')
+        : join(outDir, 'start', guide, 'index.html'),
+      'utf8',
+    );
     return html.match(/"dateModified":"([^"]+)"/)?.[1];
   } catch {
     return undefined;

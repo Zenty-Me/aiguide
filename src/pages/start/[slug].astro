@@ -7,9 +7,21 @@ import TableOfContents from '../../components/TableOfContents.astro';
 import FaqSection from '../../components/FaqSection.astro';
 import SetupNote from '../../components/SetupNote.astro';
 import { SITE, SHOP } from '../../consts';
-import { readingMinutes } from '../../lib/articles';
+import { articleHref, readingMinutes } from '../../lib/articles';
+import { categoryName } from '../../data/categories';
 import { breadcrumbJsonLd, absolute, authorJsonLd } from '../../lib/seo';
 import { ogImageFor } from '../../lib/og';
+
+const GUIDE_RELATED_ARTICLES: Record<string, string[]> = {
+  'account-types': ['codex-install-login', 'claude-code-install', 'codex-cli-login-and-billing-errors'],
+  'gpt-plus-vs-api': ['codex-quota-credits-reset', 'codex-cli-login-and-billing-errors', 'codex-antigravity-cursor-cost-selection'],
+  'claude-pro-limits': ['claude-code-rate-limit-and-plan-choice', 'codex-quota-credits-reset', 'claude-code-troubleshooting'],
+  'cost-paths': ['codex-antigravity-cursor-cost-selection', 'codex-cli-login-and-billing-errors', 'codex-quota-credits-reset'],
+  'pick-a-seller': ['codex-account-switch-troubleshooting', 'codex-cli-login-and-billing-errors', 'codex-quota-credits-reset'],
+  'monthly-vs-yearly': ['codex-antigravity-cursor-cost-selection', 'claude-code-rate-limit-and-plan-choice', 'codex-quota-credits-reset'],
+  'chatgpt-plus-vs-pro': ['codex-quota-credits-reset', 'codex-cli-login-and-billing-errors', 'codex-antigravity-cursor-cost-selection'],
+  'google-antigravity-eligibility': ['gemini-cli-antigravity-migration', 'codex-antigravity-cursor-cost-selection', 'claude-code-codex-antigravity-coexist'],
+};
 
 export const getStaticPaths = (async () => {
   const guides = await getCollection('guides');
@@ -26,6 +38,10 @@ const guides = (await getCollection('guides')).sort(
   (a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id),
 );
 const { Content, headings } = await render(guide);
+const allArticles = await getCollection('articles');
+const relatedArticles = (GUIDE_RELATED_ARTICLES[guide.id] ?? [])
+  .map((id) => allArticles.find((article) => article.id === id))
+  .filter((article) => article !== undefined);
 
 const { title, description, kicker, updatedAt, faq } = guide.data;
 const minutes = readingMinutes(guide.body ?? '');
@@ -137,6 +153,25 @@ if (faq.length > 0) {
         </div>
 
         <FaqSection items={faq} />
+
+        {
+          relatedArticles.length > 0 && (
+            <section class="related" aria-labelledby="related-articles-heading">
+              <h2 id="related-articles-heading">相关教程</h2>
+              <ul>
+                {relatedArticles.map((item) => (
+                  <li>
+                    <a href={articleHref(item.id)}>
+                      <span class="related-cat">{categoryName(item.data.category)}</span>
+                      <span class="related-title">{item.data.title}</span>
+                      <span class="related-desc">{item.data.description}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
 
         <SetupNote
           slug={guide.id}

@@ -273,6 +273,10 @@ for (const slug of GUIDE_SLUGS) {
     `${route}: og:image not the per-guide card`,
   );
   check(existsSync(join(dist, 'og/guides', `${slug}.png`)), `${route}: missing og card on disk`);
+  const relatedBlock = html.match(/<section class="related"[\s\S]*?<\/section>/)?.[0] ?? '';
+  const relatedLinks = [...relatedBlock.matchAll(/href="\/articles\/([^/"]+)\//g)].map((m) => m[1]);
+  check(relatedLinks.length >= 2, `${route}: expected at least 2 related tutorial links`);
+  check(relatedLinks.every((id) => ARTICLE_IDS.includes(id)), `${route}: related tutorial link targets unknown article`);
 }
 
 // --- per-page metadata, links, fragments ------------------------------------
@@ -502,8 +506,8 @@ for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
   sitemapLastmod.set(loc, lastmod);
 }
 for (const [loc, lastmod] of sitemapLastmod) {
-  if (!/\/articles\/[^/]+\/$/.test(loc)) {
-    check(lastmod === '', `sitemap non-article page should omit lastmod: ${loc}`);
+  if (!/\/(articles|start)\/[^/]+\/$/.test(loc)) {
+    check(lastmod === '', `sitemap non-article/guide page should omit lastmod: ${loc}`);
   }
 }
 
@@ -531,6 +535,26 @@ for (const id of ARTICLE_IDS) {
   check(article?.author?.['@id'] === AUTHOR_ID, `${route}: author @id should be ${AUTHOR_ID}`);
   check(article?.author?.url === AUTHOR_ID, `${route}: author url should be ${AUTHOR_ID}`);
   check(/href="\/about\/#author"/.test(html), `${route}: missing visible author link`);
+}
+
+for (const slug of GUIDE_SLUGS) {
+  const route = `/start/${slug}/index.html`;
+  const html = htmlByPath.get(route) ?? '';
+  const guide = jsonLdOf(html).find((block) => block['@type'] === 'TechArticle');
+  const dateModified = guide?.['dateModified'];
+  check(Boolean(dateModified), `${route}: TechArticle missing dateModified`);
+  check(/^\d{4}-\d{2}-\d{2}T/.test(dateModified ?? ''), `${route}: dateModified is not ISO (${dateModified})`);
+  check(
+    dateModified?.startsWith(String(guideFrontmatter.get(slug)?.updatedAt ?? '~')),
+    `${route}: dateModified does not match source frontmatter date`,
+    `guide ${dateModified}, source ${guideFrontmatter.get(slug)?.updatedAt}`,
+  );
+  const loc = `${SITE}/start/${slug}/`;
+  check(
+    sitemapLastmod.get(loc) === dateModified,
+    `${route}: sitemap lastmod must match TechArticle dateModified`,
+    `sitemap ${sitemapLastmod.get(loc)}, guide ${dateModified}`,
+  );
 }
 
 const aboutHtml = htmlByPath.get('/about/index.html') ?? '';
