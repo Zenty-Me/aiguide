@@ -1,6 +1,6 @@
 ---
 title: "Codex CLI 的 config.toml 怎么配？用分层 profile 文件切换模型、审批与项目环境"
-description: "按官方配置优先级拆解 ~/.codex/config.toml、独立 profile 文件（<name>.config.toml）与受信任项目 .codex/config.toml 的覆盖顺序，并给出 codex-cli 0.172.0 实测验证步骤。"
+description: "按官方配置优先级拆解 ~/.codex/config.toml、独立 profile 文件（<name>.config.toml）与受信任项目 .codex/config.toml 的覆盖顺序，说明多账号切换时如何用 profile 隔离模型、审批与项目环境，并给出 codex-cli 0.172.0 实测验证步骤。"
 category: codex
 publishedAt: 2026-12-09
 difficulty: 进阶

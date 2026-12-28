@@ -3,7 +3,7 @@ title: "Codex 怎么退出登录、切换账号：codex logout 命令步骤与�
 description: "Codex 退出登录用 codex logout，切换账号再 codex login，最后用 codex login status 验收；同时说明代码与项目配置为什么不会丢，以及切号后仍按旧账号计费、浏览器回调失败、账号风控与额度不足四层报错怎么定位。"
 category: codex
 publishedAt: 2026-12-01
-updatedAt: 2026-12-20
+updatedAt: 2026-12-28
 difficulty: 进阶
 order: 100
 tags: ["Codex", "切换账号", "登录排查", "认证", "故障排查"]
@@ -74,7 +74,7 @@ codex logout
 - 配置为文件模式时，凭据在 `~/.codex/auth.json`（`CODEX_HOME` 指向其他目录时相应变化）；
 - 配置为钥匙串模式时，凭据在操作系统的凭据管理器里，`codex logout` 会一并清理。
 
-手工删除文件不是推荐做法，容易留下钥匙串里的残留条目；优先用命令退出，再确认 `codex login status` 返回非 0。
+手工删除文件不是推荐做法，容易留下钥匙串里的残留条目；优先用命令退出，再确认 `codex login status` 返回非 0。如果 `codex logout` 之后仍显示旧账号，先检查是否还有别的 `CODEX_HOME`、其他终端会话或系统钥匙串条目持有旧凭据；`~/.codex/auth.json` 只代表文件模式下的那一份登录记录。
 
 ### 第三步：用隔离的浏览器会话登录目标账号
 
@@ -158,7 +158,7 @@ git status --short
 
 ## 接下来
 
-首次安装与登录的基础流程在 [Codex 安装与登录](/articles/codex-install-login/)；如果你在判断该用订阅、API Key 还是现成账号，先看 [订阅、API Key 与成品号](/start/account-types/)，再参考 [怎么判断账号卖家靠不靠谱](/start/pick-a-seller/) 核对账号归属与售后边界。
+多账号切换后想用不同 profile 隔离模型、审批和项目配置，配置优先级见 [Codex CLI 的 config.toml 与分层 profile](/articles/codex-config-profiles/)。首次安装与登录的基础流程在 [Codex 安装与登录](/articles/codex-install-login/)；如果你在判断该用订阅、API Key 还是现成账号，先看 [订阅、API Key 与成品号](/start/account-types/)，再参考 [怎么判断账号卖家靠不靠谱](/start/pick-a-seller/) 核对账号归属与售后边界。
 
 切换之后如果发现额度掉得比预期快，先按 [Codex 额度与重置规则](/articles/codex-quota-credits-reset/) 分清是共享额度、5 小时窗口还是 Credits 在扣。
 

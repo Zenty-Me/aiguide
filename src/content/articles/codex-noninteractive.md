@@ -1,9 +1,9 @@
 ---
-title: "Codex 非交互模式：结果、事件流和退出码要分开看"
-description: "用 codex exec 把 Codex 放进脚本：区分 stdout 最终消息与 stderr 进度，使用 -o、--json 和 --output-schema，并对结构化结果做独立校验。"
+title: "Codex 非交互模式怎么用：exec 自动化运行、审批与沙箱排查"
+description: "用 codex exec 把 Codex 放进脚本或 CI：区分 stdout 最终消息与 stderr 进度，使用 -o、--json 和 --output-schema 获取结构化结果，并排查无人值守时的审批卡住、沙箱拒绝、退出码与日志问题。"
 category: codex
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-28
 difficulty: 进阶
 order: 70
 tags: ["Codex", "自动化", "CLI", "JSON", "CI"]
@@ -16,6 +16,10 @@ faq:
     a: "要。它是对模型的一次请求，不是运行时保证。把结果交给独立校验器检查必需字段、类型和枚举，校验失败就以校验器的输出为准。"
   - q: "旧脚本里的 --full-auto 还能用吗？"
     a: "不行。这个参数已不再受支持，旧脚本会直接失败。改用明确的 --sandbox workspace-write 等选项，并按 codex exec --help 的实际输出核对。"
+  - q: "codex exec 跑起来没有输出，像是卡住了，怎么排查？"
+    a: "先确认进程是否在等待输入或审批，并把 stderr 单独写入日志，看最后停在哪一步；非交互场景不要依赖人工确认，把审批策略放在 exec 子命令之前并明确设为 never。若任务需要写文件，使用 --sandbox workspace-write，并检查工作目录权限、网络与认证是否被拒。"
+  - q: "无人值守时 approval 和 sandbox 应该怎么配？"
+    a: "先按任务需要限制沙箱：只读任务用 read-only，需要写文件才用 workspace-write。无人值守时把审批策略设为 never，并注意它是全局选项，应写在 exec 之前；如果报 unexpected argument，先用 codex --ask-for-approval never exec --help 或 codex exec --help 核对当前版本的参数位置。"
 ---
 
 ## 目标：让脚本拿到可判断的结果
@@ -157,6 +161,14 @@ node validate.mjs schema.json result.json || exit 1
 预期：只有进程退出码为 0，且 schema 校验通过，才算这次调用成功。官方文档没有承诺固定的非零错误码含义，所以不要根据 `1`、`2` 判断具体原因；记录 stderr 和事件流，按失败处理即可。
 
 如果任务需要写文件，把沙箱改为 `workspace-write`，并重新考虑审批：无人值守时不应假装有人会点确认。`--full-auto` 已不再受支持，旧脚本中的这个参数会直接失败；应改用明确的 `--sandbox workspace-write` 等选项，而不是从旧博客复制命令。
+
+## 无人值守为什么卡住：审批、沙箱与日志
+
+脚本里跑 Codex，最常见的“卡住”不是模型慢，而是它在等一个永远不会出现的确认。交互式终端可以弹窗问你要不要执行命令，`codex exec` 面向的却是无人值守场景：审批策略需要显式设为 never，并且要写在 `exec` 子命令之前，例如 `codex --ask-for-approval never exec ...`；写成 `codex exec --ask-for-approval never ...` 会被当作未知参数拒绝。改完先用 `codex exec --help` 核对当前版本的选项位置，再放进脚本。
+
+第二个常见原因是沙箱权限与任务不匹配：只读任务用 `--sandbox read-only`，需要改文件时改用 `--sandbox workspace-write`，不要为了省事放开到不受限的权限。沙箱拒绝写入通常会以非零退出码和 stderr 里的拒绝信息结束，这类失败要按“任务失败”处理，而不是当作模型回答不完整重试。
+
+第三个原因是日志没有分开收集：把 stderr 单独重定向到文件，保留退出码和事件流 JSONL，卡住时至少能看到最后一条进展事件。若日志停在认证提示，检查 `CODEX_API_KEY` 是否注入到当前步骤；若停在网络请求，确认运行环境允许出站，而不是继续重试把额度耗光。
 
 ## 常见失败与诊断
 
