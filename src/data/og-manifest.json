@@ -34,6 +34,7 @@
     "codex-project-context",
     "codex-quota-credits-reset",
     "codex-resume-session",
+    "codex-review-github-actions",
     "codex-windows-setup",
     "codex-worktrees",
     "gemini-cli-antigravity-migration",
