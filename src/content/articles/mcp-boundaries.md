@@ -1,9 +1,9 @@
 ---
-title: "MCP 安全边界：接一个 server 前要确认的四类权限"
-description: "MCP 把外部能力接进 Agent，也把外部风险接进来。逐个划清四道边界：进程权限、返回数据、凭据作用域、传输通道，并给出可落地的收紧配置。"
+title: "MCP 安全边界：接一个 server 前要确认的四类权限与收紧配置"
+description: "接 MCP server 前的安全清单：逐项划清进程权限、返回数据、凭据作用域、传输通道四道边界，给出 .mcp.json 变量占位、token 最小权限、127.0.0.1 绑定与项目级批准的实际配置和验收标准。"
 category: mcp
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 220
 tags: ["MCP", "安全", "权限", "prompt injection"]
@@ -126,6 +126,17 @@ claude mcp reset-project-choices
 ```
 
 要点：项目级 server 存放在 `.mcp.json`，交互式会话首次使用会要求批准；这个批准**不会**从被克隆的仓库里自动继承——`.claude/settings.json` 里写的自动启用项在未受信任目录中会被忽略。这正是防止“克隆即执行”的设计，不要绕过它。
+
+## 实操示例：接一个新 server 前的四次检查
+
+以项目级 HTTP server 为例，配置前按下面顺序逐项确认，任何一项答不上来先别接：
+
+1. **进程权限**：它是本地 stdio 进程还是远程 HTTP？本地进程以你的用户身份运行，能读 `~/.ssh` 和环境变量。
+2. **返回数据**：把它的工具输出当不可信输入，高危工具（创建、删除、发送）在会话中要求人工确认。
+3. **凭据作用域**：在 `.mcp.json` 里只写 `${TRACKER_TOKEN}` 这类占位符，给这个 server 单独发一把最小权限 token，不进仓库。
+4. **传输通道**：远程 server 确认 TLS 和作用域，本地 HTTP 只绑 `127.0.0.1`。
+
+四条都过了再执行 `claude mcp add --transport http shared --scope project https://example.com/mcp`；如果之前已经批准过、想重新来过，用 `claude mcp reset-project-choices` 清掉旧选择。
 
 ## 验收标准
 

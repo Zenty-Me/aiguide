@@ -1,9 +1,9 @@
 ---
-title: "Skill 资源拆分：references、scripts 与按需加载"
-description: "把 change-summary 拆成 SKILL.md、references、assets 和离线脚本，理解渐进加载、路径与工作目录，并跑通自测。"
+title: "Agent Skills 资源清单：references、scripts、assets 怎么拆与按需加载"
+description: "Agent Skills 资源清单怎么列：把 change-summary 拆成 SKILL.md、references 清单、scripts 脚本与 assets 模板，讲清渐进加载、相对路径与工作目录，附离线 Node 自测脚本和 ENOENT 排查。适合已经跑通第一个 Skill、准备拆分资源的开发者。"
 category: "skills"
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: "进阶"
 order: 330
 tags: ["Agent Skills", "渐进加载", "Node.js"]
@@ -18,6 +18,16 @@ faq:
 ---
 
 第一个 Skill 能跑之后，最常见的下一步是把所有东西塞进 `SKILL.md`：检查清单、输出模板、一个解析脚本，最后正文变成几千字。Agent Skills 的设计意图正好相反：元数据常驻，正文在激活时加载，参考资料和执行脚本按需读取。本文把 `change-summary` 拆成四类资源，并用一个不联网、不调用模型的 Node 脚本验证拆分后的路径和输出。
+
+## 什么时候需要拆资源清单
+
+出现下面任一情况，就说明该拆了：
+
+- `SKILL.md` 已经长到每次激活都要整篇进上下文；
+- 同一份输出模板被复制进第二个 Skill；
+- 校验逻辑写在正文里，指望模型照着做。
+
+本文的资源清单只有四类：`SKILL.md` 当导航，`references/` 放按需读取的清单与样例，`scripts/` 放可执行助手，`assets/` 放输出模板。继续往下读之前，可以先看[Agent Skills 设计](/articles/skills-design/)里的整体结构，再回到本文对照目录逐项拆分。
 
 ## 前置条件
 

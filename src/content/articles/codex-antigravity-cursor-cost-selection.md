@@ -3,7 +3,7 @@ title: "Codex、Antigravity、Cursor 的成本怎么选：订阅还是 API"
 description: "把终端批处理、仓库级 Agent 与编辑器补全三种工作流分开算账：订阅与 API 的盈亏点在哪、额度撞墙有哪些可观察信号，以及一套能直接照做的选型顺序。"
 category: agent
 publishedAt: 2026-12-01
-updatedAt: 2026-12-01
+updatedAt: 2026-12-30
 difficulty: 入门
 order: 460
 tags: ["Codex", "Antigravity", "Cursor", "成本选型"]
@@ -97,7 +97,7 @@ Antigravity 这类产品的限制有两层，容易被笼统说成“额度用�
 4. **只给超额部分配 API。** 用同一个 API Key 承接批量任务，交互仍走订阅，两边账单分开看。
 5. **每月复核一次。** 官方调价、模型换代、你的工作流变化，任何一项都会让盈亏点移动。
 
-订阅档位内部的选择（比如 Plus 与 Pro、月卡与年卡）另有一套判断，见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)；额度窗口的具体行为见[额度边界](/start/claude-pro-limits/)。
+订阅档位内部的选择（比如 Plus 与 Pro、月卡与年卡）另有一套判断，见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)；额度窗口的具体行为见[额度边界](/start/claude-pro-limits/)。想了解 GitHub Copilot CLI 的三种模式与 `-p` 权限规则，见 [GitHub Copilot CLI 入门](/articles/github-copilot-cli-guide/)。
 
 ## 常见错误
 

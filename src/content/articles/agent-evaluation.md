@@ -3,7 +3,7 @@ title: "Agent 评测：用可复跑的状态断言代替“看起来不错”"
 description: "给多轮 Agent 设计一套能复跑的评测：用状态检查代替话术检查，把确定性断言、模型评分和人工校准分开，并让每次失败都能定位到具体一步。"
 category: agent
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 450
 tags: ["Agent", "评测", "回归", "指标"]
@@ -123,7 +123,7 @@ async function runSuite(cases: Case[], agent: (task: string) => Promise<Run>) {
 - **忽略成本与延迟。** 通过率一样但成本翻倍，也是退化。
 - **一次跑一条就下结论。** 单次结果受采样影响，结论要靠重复。
 
-评测稳定后，可以把它挂到流水线上自动跑：[/articles/automation-pipeline/](/articles/automation-pipeline/)。理解循环本身为什么需要预算，读 [/articles/agent-tool-loop/](/articles/agent-tool-loop/)。
+评测稳定后，可以把它挂到流水线上自动跑：[/articles/automation-pipeline/](/articles/automation-pipeline/)。理解循环本身为什么需要预算，读 [/articles/agent-tool-loop/](/articles/agent-tool-loop/)。还在纠结哪些步骤该写死成流程，看 [/articles/agent-vs-workflow/](/articles/agent-vs-workflow/)。
 
 ## 参考来源
 

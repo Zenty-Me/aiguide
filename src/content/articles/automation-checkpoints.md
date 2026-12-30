@@ -1,9 +1,9 @@
 ---
-title: "自动化人工检查点：放在哪、怎么拦、失效会怎样"
-description: "全自动不是目标，可控才是。讲清检查点该放在哪些决策点、钩子为什么只能当提示层、真正的门禁为什么必须在 Agent 之外，以及“默认放行”的检查点比没有更危险。"
+title: "自动化人工检查点怎么设：审批位置、hooks 失效与流水线闸门示例"
+description: "自动化人工检查点实操：检查点该放在动作之前还是任务开始前、PreToolUse 钩子为什么只能当提示层、审批闸门为什么要放在 Agent 之外，附最小脚本示例、验收标准和常见失效对照。"
 category: automation
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 550
 tags: ["自动化", "人工审核", "hooks", "权限"]
@@ -194,6 +194,18 @@ echo "下一步需人工在发布平台上批准这个 commit：$(git rev-parse 
 脚本里没有 `git push`、没有 `kubectl apply`、没有发布 token——它做不完发布，这是故意的。
 
 关键设计：**批准的对象必须是具体产物**——一个 commit SHA、一个 diff、一次运行 ID，而不是一个笼统的“允许部署”。批准“允许部署”等于永久授权。
+
+## 实操示例：三层怎么接起来
+
+把上面三道机制接成一条能跑的最小链路，可以照着这张对照表落配置：
+
+| 层 | 放什么 | 写在哪里 | 失效时会发生什么 |
+| --- | --- | --- | --- |
+| 提示层 | 动作前拦截、`permissionDecision: ask` | hooks 配置 | 脚本缺失或超时后动作照常执行 |
+| 权限模式 | `plan`、`dontAsk` 等模式开关 | 客户端设置文件 | `auto`/`bypassPermissions` 在设置文件中会被忽略 |
+| 门禁层 | 指定 reviewer 批准部署环境 | CI / 制品平台 | 不在 Agent 进程里，不受钩子配置影响 |
+
+实际使用时按顺序检查三件事：先确认发布动作只有门禁层能做（`scripts/release.sh` 里没有推送命令），再确认批准对象是一串 commit SHA 或一次运行 ID，最后在钩子日志里抽查一次拒绝记录。`permissions.defaultMode`、钩子的 `hookSpecificOutput` 字段写法见上文各节；钩子的完整配置与实测见 [Claude Code Hooks 怎么配置](/articles/claude-code-hooks/)。
 
 ## 检查点本身的质量标准
 

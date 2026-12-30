@@ -1,9 +1,9 @@
 ---
-title: "用 Git worktree 隔离两个 Codex 任务"
-description: "从同一个已提交基线创建两个工作树，让 Codex 在独立分支上改代码；合并前验证、移除前保留改动，并看清工作树共享仓库历史而不是安全沙箱。"
+title: "Codex 多任务并行：用 Git worktree 隔离两个任务的创建、合并与清理"
+description: "Codex 并行开发实操：从同一个已提交基线用 git worktree 建两个工作树，让 Codex 在各自分支改代码，合并前验证、移除前保留改动，并说清工作树共享仓库历史而不是安全沙箱。含五步命令、输出预期和常见报错对照。"
 category: codex
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 80
 tags: ["Codex", "Git", "worktree", "并行开发", "分支"]
@@ -23,6 +23,20 @@ faq:
 同时让 Codex 处理两个独立需求时，最省事的做法往往是最危险的：在同一个目录里开两个会话，或者把仓库复制两份。前者会互相覆盖未提交改动，后者会让两份历史慢慢分叉。Git worktree 提供了第三种选择：同一个仓库对象库，多个检出目录，每个目录可以有自己的分支。
 
 本文用两个工作树完成一次小改动合并。重点不是背命令，而是守住两个检查点：开始前有已提交的基线，移除前有已保存的改动。工作树不是安全边界，后文会单独说明。
+
+## 五步命令速查
+
+不想先读全文，可以先看这五步和每步的预期输出，细节与报错对照在后面各节：
+
+| 步骤 | 命令 | 预期输出 |
+| --- | --- | --- |
+| 确认基线 | `git status --short`、`git log --oneline -1` | `git status` 无输出 |
+| 建工作树 | `git worktree add -b feature/worktree-demo ../demo-feature` | 新目录与分支创建成功 |
+| 确认列表 | `git worktree list` | 两行，原目录与 `feature/worktree-demo` |
+| 提交再合并 | 在各自目录 `git diff`、`git commit` | 两边改动互不覆盖 |
+| 移除前检查 | `git worktree remove ../demo-feature` | 未提交改动会被拒绝 |
+
+需要先补齐的 Windows 路径与换行规则，看[Windows 下的 Codex 环境](/articles/codex-windows-setup/)；给每个工作树设计可验证的改动，看[失败测试驱动修复](/articles/codex-debugging-tests/)。
 
 ## 前置条件
 

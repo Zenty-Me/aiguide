@@ -3,7 +3,7 @@ title: "Claude Code 代码评审：用 /review 和 hooks 做成独立工序"
 description: "用 /review、/security-review 和无头模式把评审做成一道独立工序：限定输入范围、要求可定位的问题、用 hook 拦住危险动作，最后人工裁决。"
 category: claude-code
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 160
 tags: ["Claude Code", "代码评审", "Hooks", "CI"]
@@ -202,7 +202,7 @@ exit 0
 - **评审喂整个仓库。** 输入越大，定位越虚，最后还是要人重读。
 - **用 `--output-format json` 却不解析。** 拿不到结构化结果，等于白开。
 
-评审稳定之后，可以把它接到流水线里：[/articles/automation-pipeline/](/articles/automation-pipeline/)；想理解权限与信任边界的设计，读 [/articles/mcp-boundaries/](/articles/mcp-boundaries/)。
+评审稳定之后，可以把它接到流水线里：[/articles/automation-pipeline/](/articles/automation-pipeline/)；想理解权限与信任边界的设计，读 [/articles/mcp-boundaries/](/articles/mcp-boundaries/)。要把 PR 审查搬到 GitHub Actions 里自动跑，见 [/articles/codex-review-github-actions/](/articles/codex-review-github-actions/)。
 
 ## 参考来源
 

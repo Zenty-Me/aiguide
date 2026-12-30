@@ -3,7 +3,7 @@ title: "Codex CLI 安装与登录：把第一条命令跑成只读验收"
 description: "Codex CLI 安装与登录教程：从官方安装脚本或 npm 两条路径装上 Codex CLI，分清 ChatGPT 登录与 API Key 计费边界，用 codex login status 验收凭据，再跑一条只读任务同时验证可执行文件、登录状态和工作目录。"
 category: codex
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 入门
 order: 10
 tags: ["Codex", "CLI", "安装", "登录", "认证"]
@@ -149,7 +149,7 @@ git status --short
 
 ## 接下来
 
-装好之后，下一步不是立刻让它改代码，而是用一个有测试的小任务建立验收习惯：先看 [Codex CLI 第一次任务](/articles/codex-first-task/)，再根据任务风险阅读 [Codex 权限模型](/articles/codex-permissions/)。如果你主要在 Windows 上工作，[Windows 下的 Codex 环境](/articles/codex-windows-setup/) 会把 PowerShell 路径、WSL 和换行符的问题单独拆开。
+装好之后，下一步不是立刻让它改代码，而是用一个有测试的小任务建立验收习惯：先看 [Codex CLI 第一次任务](/articles/codex-first-task/)，再根据任务风险阅读 [Codex 权限模型](/articles/codex-permissions/)。如果你主要在 Windows 上工作，[Windows 下的 Codex 环境](/articles/codex-windows-setup/) 会把 PowerShell 路径、WSL 和换行符的问题单独拆开。登录后遇到回调失败、地区限制或 Credits 扣费疑问，按 [Codex CLI 登录报错与 Credits 扣费排查](/articles/codex-cli-login-and-billing-errors/) 逐层排查。
 
 ## 参考来源
 
