@@ -472,6 +472,26 @@ for (const id of ARTICLE_IDS) {
   check(sitemapUrls.filter((url) => url === loc).length === 1, `sitemap should list ${loc} exactly once`);
 }
 
+// --- retired url + redirects -------------------------------------------------
+const redirects = await readFile(join(dist, '_redirects'), 'utf8');
+check(
+  redirects.split('\n').some(
+    (line) => line.trim() === '/start/claude-pro-limits/ /articles/claude-code-rate-limit-and-plan-choice/ 301',
+  ),
+  '_redirects missing 301 for /start/claude-pro-limits/',
+);
+check(
+  redirects.split('\n').some(
+    (line) => line.trim() === '/start/claude-pro-limits /articles/claude-code-rate-limit-and-plan-choice/ 301',
+  ),
+  '_redirects missing 301 for /start/claude-pro-limits without trailing slash',
+);
+check(
+  !sitemapUrls.some((url) => url.endsWith('/start/claude-pro-limits/')),
+  'sitemap must not list the retired /start/claude-pro-limits/',
+);
+check(!llmsTxt.includes('/start/claude-pro-limits/'), 'llms.txt must not link the retired /start/claude-pro-limits/');
+
 // --- rss ---------------------------------------------------------------------
 const rss = await readFile(join(dist, 'rss.xml'), 'utf8');
 const rssLinks = [...rss.matchAll(/<link>([^<]+)<\/link>/g)].map((m) => m[1]);
@@ -585,7 +605,9 @@ check(
 for (const id of pathStepIds) {
   check(ARTICLE_IDS.includes(id), `paths.json: step.id "${id}" 没有对应的文章文件`);
 }
-const pathArticleLinks = [...pathsHtml.matchAll(/href="\/articles\/([^"#?]+)\//g)].map(
+// 页脚也链文章，这里只数路线正文里的链接
+const pathsMain = pathsHtml.split('<footer')[0];
+const pathArticleLinks = [...pathsMain.matchAll(/href="\/articles\/([^"#?]+)\//g)].map(
   (match) => match[1],
 );
 check(

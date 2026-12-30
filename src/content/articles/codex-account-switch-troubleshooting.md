@@ -1,9 +1,9 @@
 ---
-title: "Codex 怎么退出登录、切换账号：codex logout 命令步骤与登录排查"
-description: "Codex 退出登录用 codex logout，切换账号再 codex login，最后用 codex login status 验收；同时说明代码与项目配置为什么不会丢，以及切号后仍按旧账号计费、浏览器回调失败、账号风控与额度不足四层报错怎么定位。"
+title: "Codex 退出登录与切换账号：5 步换号、4 层报错排查（codex logout）"
+description: "换号后仍按旧账号计费、浏览器回调失败、手机验证反复触发、额度不足——按 4 层顺序定位：先用 codex login status 看认证方式，再 codex logout、无痕窗口 codex login 验收；附代码与 ~/.codex/config.toml 为何不会丢。"
 category: codex
 publishedAt: 2026-12-01
-updatedAt: 2026-12-28
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 100
 tags: ["Codex", "切换账号", "登录排查", "认证", "故障排查"]

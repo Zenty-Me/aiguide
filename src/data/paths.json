@@ -4,79 +4,205 @@
     "title": "Codex：从安装到并行改动",
     "summary": "先选环境完成安装与登录，再用一个小任务跑通权限、调试和项目上下文。Windows 是可选分支；不需要 Windows 时直接进入第一次任务，其余步骤按顺序阅读。",
     "steps": [
-      { "id": "codex-install-login", "label": "安装与登录：先确认能读不能写" },
-      { "id": "codex-windows-setup", "label": "Windows 环境：PowerShell 里的路径与换行" },
-      { "id": "codex-permissions", "label": "权限与沙箱：先只读，再允许写入" },
-      { "id": "codex-first-task", "label": "第一次任务：从指令到测试验收" },
-      { "id": "codex-debugging-tests", "label": "调试与测试：先复现失败再改代码" },
-      { "id": "codex-project-context", "label": "项目上下文：AGENTS.md 与配置边界" },
-      { "id": "codex-noninteractive", "label": "非交互运行：codex exec 与结构化输出" },
-      { "id": "codex-worktrees", "label": "worktree：隔开两条并行改动" },
-      { "id": "codex-quota-credits-reset", "label": "额度与点数：窗口、重置规则与 Credits 边界" },
-      { "id": "codex-account-switch-troubleshooting", "label": "切号与排错：保留本地配置、分清四层登录报错" }
-    ]
+      {
+        "id": "codex-install-login",
+        "label": "安装与登录：先确认能读不能写"
+      },
+      {
+        "id": "codex-windows-setup",
+        "label": "Windows 环境：PowerShell 里的路径与换行"
+      },
+      {
+        "id": "codex-permissions",
+        "label": "权限与沙箱：先只读，再允许写入"
+      },
+      {
+        "id": "codex-first-task",
+        "label": "第一次任务：从指令到测试验收"
+      },
+      {
+        "id": "codex-debugging-tests",
+        "label": "调试与测试：先复现失败再改代码"
+      },
+      {
+        "id": "codex-project-context",
+        "label": "项目上下文：AGENTS.md 与配置边界"
+      },
+      {
+        "id": "codex-noninteractive",
+        "label": "非交互运行：codex exec 与结构化输出"
+      },
+      {
+        "id": "codex-worktrees",
+        "label": "worktree：隔开两条并行改动"
+      },
+      {
+        "id": "codex-quota-credits-reset",
+        "label": "额度与点数：窗口、重置规则与 Credits 边界"
+      },
+      {
+        "id": "codex-account-switch-troubleshooting",
+        "label": "切号与排错：保留本地配置、分清四层登录报错"
+      }
+    ],
+    "audience": "手上有真实代码仓库、想用 Codex 接手重复改动的开发者。需要能读懂命令行报错、会用 git diff 检查改动；没装过 Codex 也能从第一篇开始，装好的可以直接跳到权限与上下文。",
+    "outcome": "完成标志：能用只读任务确认 Codex 读到了正确的文件；能在受限写入下改一个函数并跑过仓库自己的测试；能说清一次改动为什么被放行或被拒绝。走完整条路线，你会得到一条下周还能原样复跑的流程。"
   },
   {
     "code": "ROUTE 02",
     "title": "Claude Code：把日常协作固定下来",
     "summary": "从安装登录和项目记忆开始，依次进入日常工作流、权限、MCP 接入、独立评审与子代理；最后用故障排查把前面几步串起来。目标是一条每次都能复跑的协作路径。",
     "steps": [
-      { "id": "claude-code-install", "label": "安装与登录：验证命令可用" },
-      { "id": "claude-code-memory", "label": "项目记忆：CLAUDE.md 写什么" },
-      { "id": "claude-code-workflow", "label": "工作流：从需求到一次干净的提交" },
-      { "id": "claude-code-permissions", "label": "权限：允许范围与拒绝排查" },
-      { "id": "claude-code-mcp", "label": "接入 MCP：检查工具是否真的可用" },
-      { "id": "claude-code-review", "label": "评审：把检查做成独立工序" },
-      { "id": "claude-code-subagents", "label": "子代理：一个只读评审角色" },
-      { "id": "claude-code-troubleshooting", "label": "故障排查：按现象定位一层" }
-    ]
+      {
+        "id": "claude-code-install",
+        "label": "安装与登录：验证命令可用"
+      },
+      {
+        "id": "claude-code-memory",
+        "label": "项目记忆：CLAUDE.md 写什么"
+      },
+      {
+        "id": "claude-code-workflow",
+        "label": "工作流：从需求到一次干净的提交"
+      },
+      {
+        "id": "claude-code-permissions",
+        "label": "权限：允许范围与拒绝排查"
+      },
+      {
+        "id": "claude-code-mcp",
+        "label": "接入 MCP：检查工具是否真的可用"
+      },
+      {
+        "id": "claude-code-review",
+        "label": "评审：把检查做成独立工序"
+      },
+      {
+        "id": "claude-code-subagents",
+        "label": "子代理：一个只读评审角色"
+      },
+      {
+        "id": "claude-code-troubleshooting",
+        "label": "故障排查：按现象定位一层"
+      }
+    ],
+    "audience": "打算把 Claude Code 放进日常开发的人：已经会用 git 和可回滚的项目，但还不清楚项目记忆、权限白名单与独立评审该怎么分工。",
+    "outcome": "完成标志：仓库里有一份真的在用的 CLAUDE.md；一次需求能走完「计划→改动→评审→提交」；权限白名单每一项都能说出为什么放行；卡住时会按现象先定位到一层，而不是反复重试。"
   },
   {
     "code": "ROUTE 03",
     "title": "MCP：把外部工具接进来",
     "summary": "先弄清 host、client、server 与工具调用的边界，再判断该给多少权限；随后写一个只做一件事的 server，设计可维护的工具契约，并学会在协议层排错。",
     "steps": [
-      { "id": "mcp-concepts", "label": "概念：一次请求经过哪些角色" },
-      { "id": "mcp-boundaries", "label": "信任边界：接 server 前确认四类权限" },
-      { "id": "mcp-first-server", "label": "第一个 server：stdio、Inspector 与注册" },
-      { "id": "mcp-tool-design", "label": "工具设计：名称、参数与业务错误" },
-      { "id": "mcp-debugging", "label": "协议排错：启动、列表与调用分层定位" }
-    ]
+      {
+        "id": "mcp-concepts",
+        "label": "概念：一次请求经过哪些角色"
+      },
+      {
+        "id": "mcp-boundaries",
+        "label": "信任边界：接 server 前确认四类权限"
+      },
+      {
+        "id": "mcp-first-server",
+        "label": "第一个 server：stdio、Inspector 与注册"
+      },
+      {
+        "id": "mcp-tool-design",
+        "label": "工具设计：名称、参数与业务错误"
+      },
+      {
+        "id": "mcp-debugging",
+        "label": "协议排错：启动、列表与调用分层定位"
+      }
+    ],
+    "audience": "已经在用 Claude Code 或 Codex、想让模型读到本地文件或内部系统的人。本机有 Node.js 20+，能读 JSON 与进程输出；不需要预先了解协议细节。",
+    "outcome": "完成标志：能在纸上画出一次 MCP 调用从 host 经 client 到 server 的路径；能自己写一个只做一件事的 stdio server 并用 Inspector 调通；接第三方 server 前会先看四道边界；报错时按启动、列表、调用三层定位。"
   },
   {
     "code": "ROUTE 04",
     "title": "Skills：把重复做法变成可复用能力",
     "summary": "从第一个可移植的 Skill 开始，判断哪些内容该留下、哪些该放到资源文件；再用三道闸门验证触发与内容，最后把团队共用的 Skill 纳入版本管理和交接。",
     "steps": [
-      { "id": "skills-first-skill", "label": "第一个 Skill：最小可触发结构" },
-      { "id": "skills-design", "label": "设计：什么该写成 Skill" },
-      { "id": "skills-resources", "label": "资源与脚本：把长内容移出正文" },
-      { "id": "skills-validation", "label": "验证：格式、触发与内容三道闸门" },
-      { "id": "skills-team-workflow", "label": "团队流程：版本、兼容与回滚" }
-    ]
+      {
+        "id": "skills-first-skill",
+        "label": "第一个 Skill：最小可触发结构"
+      },
+      {
+        "id": "skills-design",
+        "label": "设计：什么该写成 Skill"
+      },
+      {
+        "id": "skills-resources",
+        "label": "资源与脚本：把长内容移出正文"
+      },
+      {
+        "id": "skills-validation",
+        "label": "验证：格式、触发与内容三道闸门"
+      },
+      {
+        "id": "skills-team-workflow",
+        "label": "团队流程：版本、兼容与回滚"
+      }
+    ],
+    "audience": "手上有一条每周重复多次、做法已经稳定，想交给客户端在合适时机自动触发的开发者或技术负责人。",
+    "outcome": "完成标志：有一个该响时能响、不该响时不乱触发的 SKILL.md；长参考资料已经移出正文按需加载；格式、触发、内容三道闸门都跑过一次；同事拿到同一份文件能复现结果。"
   },
   {
     "code": "ROUTE 05",
     "title": "Agent：从形态选择到可评估的循环",
     "summary": "先判断问题该用固定 workflow 还是模型决策的 Agent，再约束工具契约、控制工具循环的失败预算；最后用追踪定位失败，用评估证明改动没有变坏。",
     "steps": [
-      { "id": "agent-vs-workflow", "label": "形态选择：workflow 还是 Agent" },
-      { "id": "agent-tool-contracts", "label": "工具契约：校验、授权与业务错误" },
-      { "id": "agent-tool-loop", "label": "工具循环：观察、决策、行动的停止条件" },
-      { "id": "agent-tracing", "label": "运行追踪：把失败定位到具体一步" },
-      { "id": "agent-evaluation", "label": "评估：用可复跑的断言衡量 Agent" }
-    ]
+      {
+        "id": "agent-vs-workflow",
+        "label": "形态选择：workflow 还是 Agent"
+      },
+      {
+        "id": "agent-tool-contracts",
+        "label": "工具契约：校验、授权与业务错误"
+      },
+      {
+        "id": "agent-tool-loop",
+        "label": "工具循环：观察、决策、行动的停止条件"
+      },
+      {
+        "id": "agent-tracing",
+        "label": "运行追踪：把失败定位到具体一步"
+      },
+      {
+        "id": "agent-evaluation",
+        "label": "评估：用可复跑的断言衡量 Agent"
+      }
+    ],
+    "audience": "准备把一段提示词升级成多步自动执行的开发者，或者发现自己拆不出固定分支、又担心模型乱调工具的人。",
+    "outcome": "完成标志：能说清为什么这个问题必须交给模型决策；工具契约有输入校验与结构化业务失败；循环的停止条件写在代码里而不只在提示词里；失败能用追踪定位到具体一步，改动后能靠评估证明没有变坏。"
   },
   {
     "code": "ROUTE 06",
     "title": "自动化：把验证过的步骤接成流水线",
     "summary": "先把检查放进 CI，再串联成有失败处理的流水线；随后收紧密钥与权限、处理重复事件和重试，最后在不可逆动作前保留人类检查点。",
     "steps": [
-      { "id": "automation-ci-checks", "label": "CI 检查：先让验证自动跑起来" },
-      { "id": "automation-pipeline", "label": "流水线：触发、准备、执行、复盘" },
-      { "id": "automation-secrets", "label": "密钥与权限：作用域和泄露边界" },
-      { "id": "automation-idempotency", "label": "幂等与重试：重复事件不重复执行" },
-      { "id": "automation-checkpoints", "label": "检查点：不可逆动作前停下来" }
-    ]
+      {
+        "id": "automation-ci-checks",
+        "label": "CI 检查：先让验证自动跑起来"
+      },
+      {
+        "id": "automation-pipeline",
+        "label": "流水线：触发、准备、执行、复盘"
+      },
+      {
+        "id": "automation-secrets",
+        "label": "密钥与权限：作用域和泄露边界"
+      },
+      {
+        "id": "automation-idempotency",
+        "label": "幂等与重试：重复事件不重复执行"
+      },
+      {
+        "id": "automation-checkpoints",
+        "label": "检查点：不可逆动作前停下来"
+      }
+    ],
+    "audience": "操作已经跑通、想把它接进 CI 或定时任务的人。需要会改工作流文件，对密钥作用域和权限边界有基本概念。",
+    "outcome": "完成标志：检查在 CI 里自动运行；密钥只出现在它该出现的作用域；重复事件不会造成重复副作用；不可逆动作前有明确检查点；失败时能立刻看出停在哪一步，而不是靠人盯日志。"
   }
 ]

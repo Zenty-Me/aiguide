@@ -77,7 +77,7 @@ faq:
 
 ## 下一步
 
-额度结构本身怎么算，见 [Codex 额度、重置规则与点数](/articles/codex-quota-credits-reset/)；如果手上还有 Claude 侧订阅，[额度边界](/start/claude-pro-limits/) 讲的是同一类滚动窗口的读法。
+额度结构本身怎么算，见 [Codex 额度、重置规则与点数](/articles/codex-quota-credits-reset/)；如果手上还有 Claude 侧订阅，[Claude 限额与档位](/articles/claude-code-rate-limit-and-plan-choice/) 讲的是同一类滚动窗口的读法。
 
 要横向比较四种获取方式的真实成本，读 [四种买法的真实成本](/start/cost-paths/)；只想知道订阅和 API 怎么换算，读 [ChatGPT Plus 与 API Key](/start/gpt-plus-vs-api/)。
 

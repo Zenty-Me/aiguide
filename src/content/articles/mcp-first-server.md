@@ -3,7 +3,7 @@ title: "写第一个 MCP Server：stdio 工具、Inspector 验证与注册"
 description: "用当前官方 SDK 写一个只做一件事的 MCP server，用 Inspector 验证协议层，再分别注册到 Claude Code 和 Codex，最后确认工具真的被调用而不是只在列表里出现。"
 category: mcp
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 入门
 order: 230
 tags: ["MCP", "Node.js", "stdio", "SDK"]
@@ -72,6 +72,19 @@ npm install -D typescript @types/node
 - 缺 `"type": "module"` → 运行时报 `SyntaxError: Cannot use import statement outside a module`
 
 ## 步骤二：写 server
+
+先看一眼成品目录，后面注册时填的就是这里面的 `build/index.js`：
+
+```text
+wordcount-mcp/
+├── package.json          # type: module + build 脚本
+├── package-lock.json
+├── tsconfig.json
+├── src/index.ts          # server 源码
+└── build/index.js        # 客户端真正启动的文件（跑 npm run build 生成）
+```
+
+改完 TypeScript 不重新 `npm run build`，客户端跑的还是上一份 JS——这是「我明明改了，模型行为却没变」最常见的原因。
 
 `src/index.ts`：
 
@@ -228,6 +241,29 @@ Codex 会把它写入 `~/.codex/config.toml` 的 `[mcp_servers.*]` 表；Claude 
 - **只验证列表不验证调用**。参数 schema 写错时列表照样正常，调用才暴露问题。
 
 写完 server 一定要回头看信任边界：这个进程拥有你的用户权限，[/articles/mcp-boundaries/](/articles/mcp-boundaries/) 说明了哪些能力不该轻易接。想把重复流程固化成技能而非工具，见 [/articles/skills-design/](/articles/skills-design/)。
+
+## stdio 相关报错对照
+
+| 现象 | 多半是什么 | 先查什么 |
+| --- | --- | --- |
+| `SyntaxError: Unexpected token ... is not valid JSON` | stdout 被日志污染了 | 搜一遍源码里的 `console.log`，改成 `console.error` |
+| 客户端显示已连接，但工具列表是空的 | 传的不是工厂函数，或 `registerTool` 没执行到 | 确认 `serveStdio(createServer)` 传的是函数，且函数返回了 server |
+| `Cannot find module .../build/index.js` | 注册时用了相对路径，或者根本没有 build | 先 `ls` 确认文件存在，把绝对路径贴进命令 |
+| `Input validation error: ... Too big` | 触发了 `max(20_000)` | 这是预期行为，说明 schema 已生效，进程不应崩溃 |
+| Inspector 能看到工具，客户端却看不到 | 两边启动的是不同的文件或不同配置 | 用 `claude mcp list` / `codex mcp get` 看实际命令与路径 |
+| 调用一直不返回 | handler 抛异常后没有结果返给协议层 | 在 handler 外层 `console.error`，看是否卡在异步操作或死循环 |
+
+## 这条系列怎么排
+
+MCP 主题的五篇按「概念 → 边界 → 动手 → 契约 → 排错」排：
+
+1. [一次 MCP 请求经过哪些角色](/articles/mcp-concepts/)：host、client、server 分别管什么
+2. [接入前的四道信任边界](/articles/mcp-boundaries/)：进程权限、返回数据、凭据作用域、传输通道
+3. 本文：写出第一个可以被调用的 server
+4. [工具契约怎么设计](/articles/mcp-tool-design/)：命名、输入 schema 与业务错误
+5. [协议层排错](/articles/mcp-debugging/)：按启动、列表、调用三层定位
+
+把这只 server 接进 Claude Code 的完整步骤与 local / project / user 三个作用域的区别，见 [Claude Code 接入 MCP](/articles/claude-code-mcp/)。
 
 ## 参考来源
 

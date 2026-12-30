@@ -10,6 +10,14 @@ export interface CategoryInfo {
   prerequisites: string;
   /** Concrete capabilities this topic builds, not article summaries. */
   focus: string[];
+  /** Longer introduction shown on the /categories/ index. */
+  overview?: string;
+  /** Article id that best represents this topic. */
+  representative?: string;
+  /** Suggested reading order with a one-line reason per step. */
+  readingOrder?: { id: string; note: string }[];
+  /** Recurring misunderstandings, rendered as visible FAQ + FAQPage JSON-LD. */
+  faqs?: { q: string; a: string }[];
 }
 
 export const CATEGORIES: CategoryInfo[] = rawCategories;

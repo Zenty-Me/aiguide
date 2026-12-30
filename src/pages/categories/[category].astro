@@ -26,6 +26,8 @@ const crumbs = [
   { label: category.name },
 ];
 
+const titleOf = (id: string) => articles.find((article) => article.id === id)?.data.title ?? id;
+
 const jsonLd = [
   collectionJsonLd({
     name: `${category.name} 教程`,
@@ -37,6 +39,19 @@ const jsonLd = [
     })),
   }),
   breadcrumbJsonLd(crumbs),
+  ...(category.faqs?.length
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: category.faqs.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+        },
+      ]
+    : []),
 ];
 ---
 
@@ -80,7 +95,41 @@ const jsonLd = [
               </p>
             )
           }
+
+          {
+            category.readingOrder && category.readingOrder.length > 0 && (
+              <>
+                <h2>这五篇按什么顺序读</h2>
+                <ol class="reading-order">
+                  {category.readingOrder.map((step) => (
+                    <li>
+                      <a class="text-link" href={`/articles/${step.id}/`}>
+                        {titleOf(step.id)}
+                      </a>
+                      <span class="reading-order-note">{step.note}</span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )
+          }
         </section>
+
+        {
+          category.faqs && category.faqs.length > 0 && (
+            <section class="category-guide" aria-labelledby="category-faq-heading">
+              <h2 id="category-faq-heading">常见误区</h2>
+              <dl class="faq-list">
+                {category.faqs.map((item) => (
+                  <>
+                    <dt>{item.q}</dt>
+                    <dd>{item.a}</dd>
+                  </>
+                ))}
+              </dl>
+            </section>
+          )
+        }
 
         {
           items.length > 0 ? (

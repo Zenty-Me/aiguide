@@ -118,6 +118,6 @@ Antigravity 不向 18 岁以下用户开放。成年用户也可能因为账号�
 
 ## 下一步
 
-账号层面的排查做完，接下来通常是两件事：确认这个账号能承载多少用量，以及把日常协作流程固定下来。额度结构见 [额度边界](/start/claude-pro-limits/)（同一类滚动窗口的读法），档位选择见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)。
+账号层面的排查做完，接下来通常是两件事：确认这个账号能承载多少用量，以及把日常协作流程固定下来。额度结构见 [Claude 限额与档位](/articles/claude-code-rate-limit-and-plan-choice/)（同一类滚动窗口的读法），档位选择见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)。
 
 口径说明（2026-12-01）：本文逐条对照 Google Antigravity 官方 FAQ 撰写，未加入未在官方文档中出现的地域清单或配额数字；支持地区、订阅可用区与账号政策会调整，操作前以官方页面当前内容为准。

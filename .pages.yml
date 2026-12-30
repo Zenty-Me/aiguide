@@ -304,6 +304,42 @@ content:
         label: 学习重点
         type: string
         list: true
+      - name: overview
+        label: 分类导语（分类列表页展示）
+        type: text
+        required: false
+      - name: representative
+        label: 代表作文章文件名（不含 .md）
+        type: string
+        required: false
+      - name: readingOrder
+        label: 顺序阅读说明
+        type: object
+        list: true
+        required: false
+        fields:
+          - name: id
+            label: 对应文章文件名（不含 .md）
+            type: string
+            required: true
+          - name: note
+            label: 一句说明
+            type: string
+            required: true
+      - name: faqs
+        label: 常见误区（展示 + FAQ JSON-LD）
+        type: object
+        list: true
+        required: false
+        fields:
+          - name: q
+            label: 问题
+            type: string
+            required: true
+          - name: a
+            label: 回答
+            type: text
+            required: true
 
   - name: paths
     label: 学习路线
@@ -326,6 +362,14 @@ content:
         label: 路线概述
         type: text
         required: true
+      - name: audience
+        label: 适合谁读
+        type: text
+        required: false
+      - name: outcome
+        label: 读完能做到
+        type: text
+        required: false
       - name: steps
         label: 步骤列表
         type: object
@@ -366,6 +410,20 @@ content:
         label: 变更条目
         type: text
         list: true
+      - name: links
+        label: 相关页面链接
+        type: object
+        list: true
+        required: false
+        fields:
+          - name: label
+            label: 链接文案
+            type: string
+            required: true
+          - name: href
+            label: 站内路径
+            type: string
+            required: true
 
 actions:
   - name: deploy

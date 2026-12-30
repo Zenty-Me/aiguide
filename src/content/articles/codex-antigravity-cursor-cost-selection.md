@@ -97,7 +97,7 @@ Antigravity 这类产品的限制有两层，容易被笼统说成“额度用�
 4. **只给超额部分配 API。** 用同一个 API Key 承接批量任务，交互仍走订阅，两边账单分开看。
 5. **每月复核一次。** 官方调价、模型换代、你的工作流变化，任何一项都会让盈亏点移动。
 
-订阅档位内部的选择（比如 Plus 与 Pro、月卡与年卡）另有一套判断，见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)；额度窗口的具体行为见[额度边界](/start/claude-pro-limits/)。想了解 GitHub Copilot CLI 的三种模式与 `-p` 权限规则，见 [GitHub Copilot CLI 入门](/articles/github-copilot-cli-guide/)。
+订阅档位内部的选择（比如 Plus 与 Pro、月卡与年卡）另有一套判断，见 [ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/)；额度窗口的具体行为见[Claude 限额与档位](/articles/claude-code-rate-limit-and-plan-choice/)。想了解 GitHub Copilot CLI 的三种模式与 `-p` 权限规则，见 [GitHub Copilot CLI 入门](/articles/github-copilot-cli-guide/)。
 
 ## 常见错误
 

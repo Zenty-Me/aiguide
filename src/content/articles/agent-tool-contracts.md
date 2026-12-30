@@ -3,7 +3,7 @@ title: "Agent 工具契约：输入、授权、错误与输出校验"
 description: "用一个可离线运行的工单查询工具，拆开输入校验、独立授权、结构化业务错误和输出契约，并跑通九条断言。"
 category: "agent"
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: "进阶"
 order: 420
 tags: ["AI Agent", "工具调用", "JSON Schema"]
@@ -209,6 +209,42 @@ node read-ticket.mjs
 未知字段是否拒绝，取决于契约严格程度。对面向模型的高风险工具，建议严格拒绝：模型可能凭印象多传字段，静默忽略会让它误以为参数生效。对兼容性要求高的内部工具，可以允许扩展字段，但要在描述中写清。
 
 校验失败返回 `INVALID_ARGUMENT`，`retryable: false`。模型不应该原样重试；它应该修正参数，或向用户询问。把校验错误标成可重试，会诱发无意义的循环。
+
+## 宽松与严格两版 schema 的差别
+
+同一个只读工具，宽松版和严格版只差两行，行为完全不同。宽松版：
+
+```json
+{
+  "type": "object",
+  "properties": { "id": { "type": "string" } },
+  "required": ["id"]
+}
+```
+
+严格版：
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^TCK-[0-9]+$", "maxLength": 32 },
+    "includeInternal": { "type": "boolean", "default": false }
+  },
+  "required": ["id"],
+  "additionalProperties": false
+}
+```
+
+差别在三点：`additionalProperties: false` 把拼错的字段直接拒掉，而不是吞下去；`pattern` 和 `maxLength` 挡住超长 ID 这类边界；`default` 只给真的可以省略的开关。两版都要守同一件事：不要用 `role`、`viewerId` 这类字段表达权限，那是授权层的事，写进 schema 只会给模型一个伪造入口。
+
+失败时的返回值也应该是同一形状，调用方才能统一处理：
+
+```json
+{ "ok": false, "error": { "code": "INVALID_ARGUMENT", "field": "id", "retryable": false } }
+```
+
+工具之间怎么接成循环，见 [Agent 工具循环](/articles/agent-tool-loop/)；同样的命名与 schema 取舍放到 MCP 里的版本，见 [MCP 工具设计](/articles/mcp-tool-design/)。
 
 ## 授权：与 schema 分开
 

@@ -11,6 +11,8 @@ export interface LearningPath {
   code: string;
   title: string;
   summary: string;
+  audience: string;
+  outcome: string;
   steps: PathStep[];
 }
 

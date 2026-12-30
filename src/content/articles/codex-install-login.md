@@ -149,7 +149,7 @@ git status --short
 
 ## 接下来
 
-装好之后，下一步不是立刻让它改代码，而是用一个有测试的小任务建立验收习惯：先看 [Codex CLI 第一次任务](/articles/codex-first-task/)，再根据任务风险阅读 [Codex 权限模型](/articles/codex-permissions/)。如果你主要在 Windows 上工作，[Windows 下的 Codex 环境](/articles/codex-windows-setup/) 会把 PowerShell 路径、WSL 和换行符的问题单独拆开。登录后遇到回调失败、地区限制或 Credits 扣费疑问，按 [Codex CLI 登录报错与 Credits 扣费排查](/articles/codex-cli-login-and-billing-errors/) 逐层排查。
+装好之后，下一步不是立刻让它改代码，而是用一个有测试的小任务建立验收习惯：先看 [Codex CLI 第一次任务](/articles/codex-first-task/)，再根据任务风险阅读 [Codex 权限模型](/articles/codex-permissions/)。如果你主要在 Windows 上工作，[Windows 下的 Codex 环境](/articles/codex-windows-setup/) 会把 PowerShell 路径、WSL 和换行符的问题单独拆开。登录后遇到回调失败、地区限制或 Credits 扣费疑问，按 [Codex CLI 登录报错与 Credits 扣费排查](/articles/codex-cli-login-and-billing-errors/) 逐层排查。多账号轮流用时，换号后仍按旧账号计费、回调失败这类问题看 [Codex 切换账号与登录排查](/articles/codex-account-switch-troubleshooting/)。
 
 ## 参考来源
 

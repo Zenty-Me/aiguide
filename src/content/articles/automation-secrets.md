@@ -3,7 +3,7 @@ title: "GitHub Actions 密钥边界：注入、脱敏与产物卫生"
 description: "说清仓库/环境/组织密钥的作用域、fork PR 权限、env 注入与脱敏的局限，并用只输出布尔结果的步骤验证配置。"
 category: "automation"
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: "进阶"
 order: 530
 tags: ["GitHub Actions", "密钥管理", "供应链安全"]
@@ -128,6 +128,41 @@ PR 检查和主分支部署应拆成两条工作流：PR 无密钥、只读；�
 - 缓存键不要包含密钥；缓存内容不要包含 `~/.npmrc`、`.netrc`、云凭据目录。
 - 第三方 action 能读取 job 的 env 和 workspace；固定到 commit SHA 比浮动 tag 更可控，且只授予必要的 `permissions`。
 - artifact 的可见性跟随仓库读权限；公开仓库要把它当作公开内容，敏感文件不要上传。
+
+## 用 gh 命令管理密钥
+
+不打开网页也能改密钥，关键是别把值写进 shell 历史：
+
+```bash
+# 从标准输入读值（交互粘贴或重定向文件），不用 --body
+gh secret set DEPLOY_TOKEN --env production < token.txt
+
+# 组织级密钥限定给指定仓库
+gh secret set DEPLOY_TOKEN --org my-org --repos Zenty-Me/app
+
+# 只列名称和更新时间，不显示值
+gh secret list --env production
+
+# 删除（注意：删了不等于吊销）
+gh secret delete DEPLOY_TOKEN --env production
+
+# 非敏感配置放 variable，不要占 secret
+gh variable set NODE_VERSION --body "22"
+```
+
+`--body` 会把值留在命令历史里，能不写就不写；`gh secret list` 只能确认名字和作用域，不能确认值对不对。改完密钥后至少要跑一次工作流验证，而不是看一眼列表就算完。
+
+## 一张风险清单
+
+| 风险 | 做法 |
+| --- | --- |
+| 值进 shell 历史或命令行参数 | 用 stdin 注入，不用 `--body` |
+| 轮换只更新了 secret | 先在提供商侧吊销旧值，再覆盖 |
+| 组织密钥所有仓库可读 | 用 `--repos` 限定仓库，或改 environment 密钥 |
+| 日志里会印出派生值 | 只输出布尔或状态码，不打印长度和前缀 |
+| fork PR 拿不到密钥就想绕过 | 这是预期边界，不要用 `pull_request_target` |
+
+密钥管理的下游是工具层：Agent 能调用哪些工具、参数里能不能带身份，直接决定了密钥泄露后的影响面。先看 [Agent 工具循环](/articles/agent-tool-loop/)，再看 [Agent 工具契约](/articles/agent-tool-contracts/) 里的三层校验与错误返回。
 
 ## 如何验证而不打印值
 

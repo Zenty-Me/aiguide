@@ -4,6 +4,8 @@
     "name": "Codex",
     "latin": "CODEX",
     "blurb": "从安装、权限到并行改动",
+    "overview": "Codex 这一组回答三个问题：怎么在本地把 CLI 跑起来、权限放宽到哪一档才安全、一次任务压成多大才方便验收。新读者从安装登录读起，已有环境的可以直接跳到权限与项目上下文。",
+    "representative": "codex-install-login",
     "description": "把 Codex 放进真实仓库：先完成安装与登录，再控制改动范围、补足项目上下文，并在合并前用测试和 diff 验收。",
     "prerequisites": "能读懂命令行输出、用 git status 与 git diff 查看改动；有一个可回滚的练手仓库。安装与登录从本主题第一篇开始，Windows 用户可先读环境分支，不需要预装 Codex。",
     "focus": [
@@ -18,6 +20,8 @@
     "name": "Claude Code",
     "latin": "CLAUDE CODE",
     "blurb": "从安装到子代理协作",
+    "overview": "Claude Code 的教程按日常协作顺序编排：CLAUDE.md 项目记忆、工作流、权限白名单、MCP 接入、独立评审与子代理。排错和限额另外两篇放在最后读，才知道卡住时该查哪一层。",
+    "representative": "claude-code-workflow",
     "description": "用 Claude Code 承担日常开发：从安装登录与项目记忆开始，固定工作流、划清权限，再把 MCP、评审与子代理接进同一条协作路径。",
     "prerequisites": "有一个能运行测试的练手项目；改动前能通过 git 恢复。安装、登录与项目记忆在前两篇，不需要预装 Claude Code。",
     "focus": [
@@ -32,6 +36,8 @@
     "name": "Agent",
     "latin": "AGENT",
     "blurb": "先选形态，再约束工具与评估",
+    "overview": "Agent 这一组不教框架，讲的是工程判断：这个问题需要模型决策吗、工具输入怎么校验、循环什么时候必须停、失败后怎么定位到具体一步。动手写脚本前先读完形态选择，能省掉一半返工。",
+    "representative": "agent-vs-workflow",
     "description": "先判断问题需要固定 workflow 还是模型决策的 Agent，再拆开工具契约与工具循环：如何校验输入、什么时候必须停、失败预算怎么定，以及如何用追踪和评估代替手感。",
     "prerequisites": "写过调用模型 API 与工具函数的代码，理解一次请求与一次工具调用的区别；还没决定形态时，从 workflow 与 Agent 的选择开始。",
     "focus": [
@@ -46,6 +52,8 @@
     "name": "MCP",
     "latin": "MCP",
     "blurb": "概念、工具设计与排错",
+    "overview": "MCP 把模型接到文件、数据库和内部系统。这一组从一次请求经过的角色讲起，再到信任边界、第一个 stdio server、工具契约设计和协议层排错，适合已经能运行 Claude Code 或 Codex 的读者。",
+    "representative": "mcp-first-server",
     "description": "MCP 把模型接到文件、数据库和内部系统。先弄清 host / client / server 与一次请求的路径，再决定给多少权限、在哪一层校验，并能在协议层排错。",
     "prerequisites": "本机有 Node.js 20+，能读 JSON 与进程输出；不需要预先了解 MCP 协议，第一篇从角色和调用路径讲起。",
     "focus": [
@@ -53,6 +61,27 @@
       "接 server 前确认四道边界：进程权限、返回数据、凭据作用域、传输通道。",
       "工具名、描述与输入输出 schema 是契约；业务错误用结构化结果返回。",
       "stdio server 不要把日志写到 stdout；用 Inspector 分层验证 tools/list 与 tools/call。"
+    ],
+    "readingOrder": [
+      { "id": "mcp-concepts", "note": "先建立 host / client / server 与一次调用的路径，后面几篇都用这套词汇。" },
+      { "id": "mcp-boundaries", "note": "接任何第三方 server 之前读，确认进程权限、返回数据、凭据作用域与传输通道四道边界。" },
+      { "id": "mcp-first-server", "note": "动手写第一个 server：stdio 工具、Inspector 验证与客户端注册；实测环境是 Node 24 + server 2.4.0。" },
+      { "id": "mcp-tool-design", "note": "把工具名、输入 schema 与业务错误当作契约来设计，避免模型反复猜参数。" },
+      { "id": "mcp-debugging", "note": "连不上、工具不出现或调用报错时，按启动、列表、调用三层定位。" }
+    ],
+    "faqs": [
+      {
+        "q": "MCP server 一定要用 Node 写吗？",
+        "a": "不一定。规范不限定语言，只要按 stdio 或 streamable HTTP 传输说 JSON-RPC 即可。本站示例选 TypeScript，是因为官方 SDK 与 Inspector 都在 Node 生态里验证过。"
+      },
+      {
+        "q": "接了 MCP server 就能让模型访问我的数据库吗？",
+        "a": "能，但要想清楚给多少权限。server 以你的用户权限运行，能读什么取决于你传给它的连接串和只读凭据；先读信任边界那篇，再从只读工具开始接。"
+      },
+      {
+        "q": "工具出现在列表里，为什么对话还是不会调用？",
+        "a": "列表只代表注册成功。常见原因是 server 没启动成功、工具描述太模糊，或者模型不知道什么时候该用它；先用 Inspector 的 tools/call 确认工具本身能返回正确结果。"
+      }
     ]
   },
   {
@@ -60,6 +89,8 @@
     "name": "Skills",
     "latin": "SKILLS",
     "blurb": "从第一个 Skill 到团队分发",
+    "overview": "Skills 这一组讲怎么把一次性的好做法沉淀成可复用能力：先写最小可触发的 SKILL.md，再判断哪些内容该移进资源文件，最后用验证闸门和团队流程保证它没有变坏。",
+    "representative": "skills-first-skill",
     "description": "把有效的做法沉淀为可复用技能：先写出最小可触发结构，再判断哪些内容该移入资源文件，用验证闸门证明它没有变坏，最后纳入团队版本管理。",
     "prerequisites": "有一条每周重复多次的流程；知道自己所用客户端的 Skill 目录与加载方式更好，不确定时从第一篇开始按客户端确认。",
     "focus": [
@@ -74,6 +105,8 @@
     "name": "自动化",
     "latin": "AUTOMATION",
     "blurb": "CI、密钥、幂等与检查点",
+    "overview": "自动化这一组处理把验证过的步骤接进流水线时真正会出问题的地方：CI 里该跑哪些检查、密钥怎么按最小作用域注入、重复事件如何幂等、不可逆动作前的人类检查点放在哪一步。",
+    "representative": "automation-ci-checks",
     "description": "把验证过的步骤接成流水线：先把检查放进 CI，再处理密钥作用域、重复事件与重试，最后在不可逆动作前保留人类检查点，让自动化既跑得快也停得住。",
     "prerequisites": "已有可复跑的验证命令，能区分可逆与不可逆操作；CI、密钥与幂等从本主题前几篇补齐，不需要预先配好发布权限。",
     "focus": [

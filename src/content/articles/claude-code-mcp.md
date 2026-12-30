@@ -3,7 +3,7 @@ title: "把本地 stdio MCP 服务器接到 Claude Code"
 description: "复用自己构建的 wordcount MCP 服务器，选择 local、project 或 user 作用域接入 Claude Code，用 /mcp 检查连接和工具，并守住环境变量与凭据边界。"
 category: claude-code
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 150
 tags: ["Claude Code", "MCP", "stdio", "工具集成", "配置"]
@@ -30,6 +30,26 @@ MCP 接入最常见的失败，不是 Claude Code 不支持，而是服务器命
 - 已安装并登录 Claude Code。
 - Node.js 可用，且 `node` 在 Claude Code 启动时的 PATH 中。
 - 知道服务器的绝对路径。不要用 `~` 或相对路径去猜 Claude Code 的工作目录。
+
+## 三个作用域的对照
+
+| 作用域 | 配置写在哪 | 对谁生效 | 适合什么场景 |
+| --- | --- | --- | --- |
+| `local` | 用户目录里的 Claude 配置（默认） | 只当前项目、只你本人 | 临时试一个新服务器 |
+| `project` | 仓库里的 `.mcp.json` | 拉这个仓库的所有人，需交互批准 | 团队共用的服务器 |
+| `user` | 用户目录里的配置 | 你的所有项目 | 你长期自用的工具 |
+
+选择时只问一句：这个服务器是项目的一部分，还是你个人习惯的一部分？前者放 `project` 随仓库走，后者放 `user` 跟着人走，两者都不要用 `local` 去「先试一下」——试完忘了删，下次同名服务器行为不一致时就很难查了。
+
+## `/mcp` 面板的排错顺序
+
+出问题时按下面五步往下走，每步都能排除一类原因：
+
+1. `/mcp` 列表里没有这个服务器——作用域或名字写错了，回头用 `claude mcp list` 对一遍。
+2. 状态是 failed——查命令是不是绝对路径、`node` 是否在 Claude Code 启动时的 PATH 里。
+3. 显示 connected 但工具数是 0——连接通了、服务器没暴露工具，回 [第一个 MCP 服务器](/articles/mcp-first-server/) 对着 `tools/list` 查实现。
+4. 有工具但模型不调用——看工具描述有没说清何时该用；在 `/mcp` 里重连一次再试。
+5. 同名服务器行为不一样——`claude mcp get <name>` 看当前解析到的是哪一份，按 local → project → user 的顺序找覆盖源。
 
 ## 第一步：先独立确认服务器文件存在
 

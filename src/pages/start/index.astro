@@ -21,8 +21,8 @@ const plans = [
     note: 'ChatGPT Plus · Claude Pro / Max',
     who: '主要在网页、桌面端或官方 CLI 里手动使用，每天的用量大致稳定。',
     terms: '按月固定扣费，套餐内额度按滚动窗口重置；未主动开启超额用量（如 Claude usage credits）时，用完等窗口恢复或升档即可。',
-    href: '/start/claude-pro-limits/',
-    label: '额度边界：撞墙时到底会发生什么',
+    href: '/articles/claude-code-rate-limit-and-plan-choice/',
+    label: 'Claude Code 429、5 小时限额与档位选择',
   },
   {
     name: '官方 / 中转 API 按量',
@@ -148,6 +148,69 @@ const jsonLd: Record<string, unknown>[] = [
               </a>
             </p>
           )}
+        </section>
+
+        <section class="mt-12" aria-labelledby="first-visit-title">
+          <h2 id="first-visit-title" class="text-xl font-medium text-ink">
+            第一次来，按这个顺序读
+          </h2>
+          <p class="section-intro">
+            这个栏目的三篇不是按难度排的，而是按你决定花钱前必须弄清的三件事：手里是什么凭据、该按月还是按量付、撞墙与失联时如何判断。
+            多账号来回切换、换完号发现还在按旧账号计费，直接看
+            <a class="text-link" href="/articles/codex-account-switch-troubleshooting/">Codex 切换账号与登录排查</a>。
+          </p>
+          <ol class="start-list mt-6">
+            <li>
+              <a class="start-item" href="/start/account-types/">
+                <span class="start-num">01</span>
+                <span class="start-item-body">
+                  <span class="start-item-meta">先分清凭据</span>
+                  <span class="start-item-title">
+                    你手里有的是订阅、API Key，还是别人交付的账号
+                  </span>
+                  <span class="start-item-desc">
+                    三类凭据决定后面能读哪些教程：订阅在客户端登录，API Key 走 token 计费与限额，成品号由卖家交付、控制权受限。选错类型，命令能跑，但账单和权限会对不上。
+                  </span>
+                  <span class="start-item-cta">
+                    读账号类型与费用边界
+                    <span class="arrow" aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="start-item" href="/start/gpt-plus-vs-api/">
+                <span class="start-num">02</span>
+                <span class="start-item-body">
+                  <span class="start-item-meta">再决定计费</span>
+                  <span class="start-item-title">按月订阅还是按 token 付：先算量级再选</span>
+                  <span class="start-item-desc">
+                    把每天调用量折算成月度账单，对比 $20 / $100 / $200 三档订阅的盈亏点；两个典型场景（每天手动写几小时代码、把模型接进自动化）结论不同。
+                  </span>
+                  <span class="start-item-cta">
+                    读订阅与 API 对比
+                    <span class="arrow" aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a class="start-item" href="/articles/claude-code-rate-limit-and-plan-choice/">
+                <span class="start-num">03</span>
+                <span class="start-item-body">
+                  <span class="start-item-meta">最后看撞墙与风险</span>
+                  <span class="start-item-title">额度什么时候用完，第三方渠道怎么验</span>
+                  <span class="start-item-desc">
+                    额度在滚动窗口内逐段释放，不是整点归零；连续三天在同一时段撞墙才值得升档。走第三方渠道时先看质保与失联规则，再谈价格。
+                  </span>
+                  <span class="start-item-cta">
+                    读额度边界与档位选择
+                    <span class="arrow" aria-hidden="true">→</span>
+                  </span>
+                </span>
+              </a>
+            </li>
+          </ol>
         </section>
 
         <section class="mt-12" aria-labelledby="guides-title">

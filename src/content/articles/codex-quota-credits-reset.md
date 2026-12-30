@@ -152,7 +152,7 @@ Credits 是套餐额度耗尽后的弹性用量，按支持功能的实际用量
 
 额度规则清楚之后，下一步通常是两类问题：账号本身怎么选、切换账号时凭据怎么处理。先读 [Codex 安装与登录](/articles/codex-install-login/) 确认凭据来源，再看 [Codex 切换账号与登录排查](/articles/codex-account-switch-troubleshooting/) 处理多账号场景。
 
-需要横向比较订阅档位时，[ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/) 把 Plus、加购点数与 Pro 各档放在同一张表里；如果手上还有 Claude 侧订阅，[额度边界](/start/claude-pro-limits/) 那套滚动窗口的读法可以对照着看。
+需要横向比较订阅档位时，[ChatGPT Plus 与 Pro 怎么选](/start/chatgpt-plus-vs-pro/) 把 Plus、加购点数与 Pro 各档放在同一张表里；如果手上还有 Claude 侧订阅，[Claude 限额与档位](/articles/claude-code-rate-limit-and-plan-choice/) 那套滚动窗口的读法可以对照着看。
 
 ## 参考来源
 

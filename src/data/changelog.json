@@ -1,5 +1,82 @@
 [
   {
+    "date": "2026-12-30",
+    "label": "新增 GitHub Copilot CLI 指南，扩写 7 篇页面并合并「额度边界」起步页",
+    "items": [
+      "新增 GitHub Copilot CLI 入门教程：在 1.0.129 上实测安装登录、ask/execute 与 plan/autopilot 模式、-p 非交互与 --allow-tool 权限规则，附 Node 版本要求、Windows 路径与常见报错原文。",
+      "扩写 7 篇有展示无点击的页面：Skills 资源清单、Codex 安装登录、Codex worktree、Agent 工具循环、自动化检查点、MCP 信任边界与 Codex/Antigravity/Cursor 成本选题，重写标题与描述，正文补速查与实操示例。",
+      "给 6 篇没有站内入链的教程补了上下文链接（Codex 登录计费排错、Agent 评估、Claude Code 评审、成本路径、自动化检查点等）。",
+      "合并「额度边界」起步页：滚动窗口、用量倍率、撞墙三种表现与共享账号并发并入 Claude Code 限额与档位文章，旧地址 301 重定向到合并后的文章，站内旧链同步改指。",
+      "主题分类页每类补 60–100 字说明与代表作链接；MCP 分类补五篇顺序阅读说明与三条常见误区。"
+    ],
+    "links": [
+      {
+        "label": "GitHub Copilot CLI 入门",
+        "href": "/articles/github-copilot-cli-guide/"
+      },
+      {
+        "label": "Claude Code 限额与档位选择",
+        "href": "/articles/claude-code-rate-limit-and-plan-choice/"
+      },
+      {
+        "label": "MCP 分类",
+        "href": "/categories/mcp/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-29",
+    "label": "新增 Codex review 接入 GitHub Actions 教程",
+    "items": [
+      "在 codex-cli 0.179.0 上实测 codex review 与 codex exec review 的参数边界、JSONL 事件与输出文件，给出官方 codex-action 与只读审查两类工作流写法，以及 fork PR 的最小权限取舍。"
+    ],
+    "links": [
+      {
+        "label": "用 Codex review 给 GitHub Actions 做 PR 自动审查",
+        "href": "/articles/codex-review-github-actions/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "label": "新增三款 CLI 同机共存教程",
+    "items": [
+      "实测 Claude Code 2.1.354、Codex 0.179.0 与 Antigravity CLI 1.6.1 在 Windows 上分别读取哪些指令文件，如何只维护一份 AGENTS.md，MCP 与 Skills 配置的格式差异，以及规则不生效时的排查顺序。"
+    ],
+    "links": [
+      {
+        "label": "Claude Code、Codex、Antigravity CLI 同机共存",
+        "href": "/articles/claude-code-codex-antigravity-coexist/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-27",
+    "label": "新增 Gemini CLI 停服后的迁移教程",
+    "items": [
+      "核对官方公告并本地实测 npm 0.74.1：2026-06-18 起 Gemini CLI 停止为个人免费账号与 AI Pro/Ultra 服务，企业 Code Assist 与 API Key 路线保留；整理安装、认证、GEMINI.md、MCP 与 Skills 的迁移对照。"
+    ],
+    "links": [
+      {
+        "label": "Gemini CLI 还能用吗：认证方式与 Antigravity CLI 迁移",
+        "href": "/articles/gemini-cli-antigravity-migration/"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-26",
+    "label": "新增 Claude Code Hooks 配置教程",
+    "items": [
+      "从三层配置结构讲到 PreToolUse 拦截脚本，结合退出码、JSON 决策与 Windows 路径实测，说明 hooks 能做确定性检查点，但不能替代权限与沙箱。"
+    ],
+    "links": [
+      {
+        "label": "Claude Code Hooks 怎么配置",
+        "href": "/articles/claude-code-hooks/"
+      }
+    ]
+  },
+  {
     "date": "2026-12-20",
     "label": "新增 Claude Code 限额排查与 Codex 登录计费排错教程",
     "items": [

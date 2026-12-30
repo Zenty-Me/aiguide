@@ -3,7 +3,7 @@ title: "Claude Code 故障排查：先只读检查，再做最小修复"
 description: "按“症状—只读检查—最小修复—验证”的顺序处理命令找不到、登录失败、记忆未加载、权限被拒和 MCP 连接失败，不打印密钥，也不删除用户状态。"
 category: claude-code
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 进阶
 order: 180
 tags: ["Claude Code", "故障排查", "诊断", "MCP", "权限"]
@@ -16,6 +16,8 @@ faq:
     a: "用 claude mcp list 和 claude mcp get 看作用域、命令与连接状态；确认命令是绝对路径、node 在 PATH 里，并且服务器日志没有写进 stdout，因为 stdio 的 stdout 是 JSON-RPC 通道。"
   - q: "WSL 里会话很慢需要迁移仓库吗"
     a: "先验证再决定。仓库在 /mnt/c 下时文件访问通常慢于 WSL 自己的文件系统，把它复制到 WSL 主目录后重跑同一命令，确认确实变快再迁移，不要直接删除原目录。"
+  - q: "什么时候该直接看专项文章，而不是继续在这里排误？"
+    a: "分诊表把方向缩小到安装、记忆、MCP 或限额之一之后就该转过去：本文给的是通用检查顺序，专项文章里有对应命令的输出和最小修复示例。"
 ---
 
 ## 目标：用证据缩小问题，而不是重装一切
@@ -139,6 +141,19 @@ claude mcp get wordcount
 ## 接下来
 
 安装和登录的基础问题，回到 [Claude Code 安装](/articles/claude-code-install/)；项目约定不生效，读 [CLAUDE.md 与规则文件](/articles/claude-code-memory/)；MCP 的连接和作用域，读 [接入本地 stdio MCP 服务器](/articles/claude-code-mcp/)。
+
+## 症状 → 对应文章
+
+已经在分诊表里把方向缩小了，下一步看对应的专项文章：
+
+| 你看到的现象 | 细看哪一篇 |
+| --- | --- |
+| 装完找不到 `claude`、登录回调失败、版本太旧 | [Claude Code 安装](/articles/claude-code-install/) |
+| 项目约定不生效、`/context all` 里根本没有 CLAUDE.md | [CLAUDE.md 与记忆](/articles/claude-code-memory/) |
+| MCP 连不上、`/mcp` 显示 0 tools、同名服务器行为不一致 | [接入本地 stdio MCP 服务器](/articles/claude-code-mcp/) |
+| 跑到一半报 429、窗口用完、在纠结要不要升档 | [限额与档位选择](/articles/claude-code-rate-limit-and-plan-choice/) |
+
+这四篇里的命令输出都可以直接对照着看；本文不重复它们的细节，只负责把症状归到正确的那一篇。
 
 ## 参考来源
 

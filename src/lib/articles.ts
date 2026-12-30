@@ -38,6 +38,8 @@ export interface CategoryGroup {
   latin: string;
   blurb: string;
   description: string;
+  overview?: string;
+  representative?: string;
   articles: Article[];
 }
 
@@ -61,6 +63,8 @@ export interface ResolvedPath {
   code: string;
   title: string;
   summary: string;
+  audience?: string;
+  outcome?: string;
   steps: ResolvedStep[];
 }
 
@@ -71,6 +75,8 @@ export function resolvePaths(articles: Article[]): ResolvedPath[] {
     code: path.code,
     title: path.title,
     summary: path.summary,
+    audience: path.audience,
+    outcome: path.outcome,
     steps: path.steps.map((step) => {
       const article = byId.get(step.id);
       return {

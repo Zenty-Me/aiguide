@@ -60,6 +60,12 @@ const jsonLd = {
                 <p class="meta">路线 {String(index + 1).padStart(2, '0')}</p>
                 <h2 id={`route-title-${index + 1}`} class="route-heading">{path.title}</h2>
                 <p class="route-summary">{path.summary}</p>
+                {path.audience && (
+                  <p class="route-audience"><strong>适合谁读：</strong>{path.audience}</p>
+                )}
+                {path.outcome && (
+                  <p class="route-outcome"><strong>读完能做到：</strong>{path.outcome}</p>
+                )}
                 <dl class="route-stats">
                   <div>
                     <dt>步骤</dt>
@@ -109,5 +115,24 @@ const jsonLd = {
         <a class="text-link" href="/categories/">主题分类</a>，再回到路线里定位顺序。
       </p>
     </div>
+
+    <section class="mt-16 mb-16" aria-labelledby="routes-howto">
+      <div class="list-head">
+        <h2 id="routes-howto">怎么用这几条路线</h2>
+      </div>
+      <p>
+        路线不是课程表，而是排查顺序。每条路线里的配套文章都带实测环境与版本号，读完一节就能在本地复现一节；
+        如果某一节卡住，先回本路线的后一篇「排错」型文章，再决定要不要跳过。
+      </p>
+      <p>
+        六条路线之间并非线性：第一次接触这类工具时，Codex（ROUTE 01）和 Claude Code（ROUTE 02）任选一条走完即可；
+        MCP（ROUTE 03）与 Skills（ROUTE 04）建立在这两条的基础上；Agent（ROUTE 05）讲判断与约束，可以不依赖具体客户端；
+        自动化（ROUTE 06）放在最后，因为它默认前面的验证步骤已经稳定。
+      </p>
+      <p>
+        不想按路线走也可以，直接到<a class="text-link" href="/start/">起步页</a>按账号与费用类型选一篇，
+        或者用<a class="text-link" href="/categories/">主题分类</a>按工具补单篇。
+      </p>
+    </section>
   </div>
 </BaseLayout>

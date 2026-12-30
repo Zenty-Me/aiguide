@@ -3,7 +3,7 @@ title: "Claude Code 安装：按平台用原生安装器，再验证登录"
 description: "对照官方系统要求选择原生安装方式，用 claude --version 和 claude doctor 验证可执行文件，区分订阅与 API 认证，最后在一个练习仓库完成只读首任务。"
 category: claude-code
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 入门
 order: 110
 tags: ["Claude Code", "安装", "登录", "CLI", "环境配置"]
@@ -60,6 +60,28 @@ curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del in
 也可以走包管理器：macOS 用 `brew install --cask claude-code`，Windows 用 `winget install Anthropic.ClaudeCode`。原生安装器会自行处理运行时和后续更新，不要求预装 Node.js；包管理器的版本节奏可能不同，选一种并保持一致，不要在同一台机器上混装多个来源。
 
 安装完成后**新开一个终端**，让 PATH 更新生效。
+
+四个环境的差异一张表看完：
+
+| 环境 | 安装命令 | 沙箱 | 装完先查 |
+| --- | --- | --- | --- |
+| macOS / Linux / WSL | `https://claude.ai/install.sh`（curl 后交给 bash） | Linux 与 WSL2 支持 | `command -v claude` |
+| Windows 原生（PowerShell） | `https://claude.ai/install.ps1`（irm 后 iex） | 不支持 | `Get-Command claude -All` |
+| Windows 原生（CMD） | `install.cmd` 三句命令 | 不支持 | `claude --version` |
+| macOS / Windows 包管理器 | `brew install --cask claude-code` / `winget install Anthropic.ClaudeCode` | 同原生 | 同上 |
+
+PATH 这一列看起来琐碎，却是安装阶段最常见的坑：脚本跑完了但当前终端还是旧的 PATH，看起来就像没装上。
+
+## 装完先跑这四条
+
+```bash
+command -v claude                 # PowerShell: Get-Command claude -All
+claude --version
+claude doctor
+claude auth status; echo $?
+```
+
+前三条过只能说明「装上了」；第四条退出码为 0 才说明「登得进」，然后在练习仓库做一个只读任务确认「能干活」。任何一条报错都不要急着重装，先走 [Claude Code 故障排查](/articles/claude-code-troubleshooting/) 里的只读检查顺序。
 
 ## 第二步：确认命令和安装健康度
 

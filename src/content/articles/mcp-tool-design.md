@@ -3,7 +3,7 @@ title: "MCP 工具设计：把 count_words 的契约写窄"
 description: "以现有 count_words 为例，设计窄名称、输入输出 schema、校验与授权边界，并把业务失败变成稳定的结构化结果。"
 category: "mcp"
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: "进阶"
 order: 240
 tags: ["MCP", "工具设计", "Schema"]
@@ -34,6 +34,42 @@ read those with the appropriate resource first.
 ```
 
 这段描述没有承诺“智能分析”，也没有隐藏限制。模型看到 20,000 字符上限，就更可能在超长输入前先询问或分段；host 也能据此做前置检查。描述不是营销文案，宁可具体而笨。
+
+## 宽命名与窄命名的对照
+
+| 名字 | 问题 | 换成什么 |
+| --- | --- | --- |
+| `process_text` | 看不出做什么，模型猜不到何时该用 | `count_words` |
+| `text_tool` | 名词，像目录名而不是动作 | `count_lines` |
+| `get_data` | 没说是哪类数据，必然过宽 | `read_ticket` |
+| `count_words_v2` | 版本号占住了触发词 | 只有破坏性变更才另起名 |
+| `manage_tickets` | 一个工具里塞了读、写、删三种权限 | 拆成 `read_ticket` 与 `update_ticket_status` |
+
+名称里带 `and`、`manage`、`handle`、`process` 往往是过宽信号：一个工具能做两件权限不同的事，schema 就没办法写窄。
+
+## 在 handler 里再校验一次
+
+协议层先按 schema 校验，但 handler 自己再解一次，单元测试就能直接调函数，不用起一个真的 MCP 进程：
+
+```ts
+export function parseInput(raw: unknown) {
+  const parsed = countWordsInput.safeParse(raw);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return {
+      ok: false as const,
+      error: {
+        code: "INVALID_ARGUMENT",
+        message: `${issue.path.join(".")}: ${issue.message}`,
+        retryable: false,
+      },
+    };
+  }
+  return { ok: true as const, value: parsed.data };
+}
+```
+
+测试时传 `{}`、`{"text":""}`、`{"text":"x".repeat(20001)}`、`{"text":"a","language":"zh"}` 各断言一次，就能盖住必填、空串、超长和多余字段四类输入。调用方拿到 `INVALID_ARGUMENT` 就知道该改参数，拿到 `UPSTREAM_TIMEOUT` 才会重试，两件事不要混在一个字符串里。
 
 ## 输入 schema：只接受一种形状
 

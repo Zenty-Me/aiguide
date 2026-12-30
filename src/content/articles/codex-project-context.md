@@ -3,7 +3,7 @@ title: "Codex 项目上下文：AGENTS.md 写什么、config.toml 边界在哪"
 description: "Codex 每次运行只读一次指令链。讲清全局与项目 AGENTS.md 的发现顺序、config.toml 的信任边界，以及如何把上下文控制在真正有用的几百字里。"
 category: codex
 publishedAt: 2026-11-14
-updatedAt: 2026-11-14
+updatedAt: 2026-12-30
 difficulty: 入门
 order: 60
 tags: ["Codex", "AGENTS.md", "上下文工程", "配置"]
@@ -72,6 +72,26 @@ Codex 不会自动记住你上周说过的约定。每次运行开始时，它�
 ```
 
 这四类分别是：**怎么验证**（命令）、**风格约束**（无法从代码推断的选择）、**禁区**（防止误伤）、**协作方式**（计划先行）。它们都属于“说了就省一轮返工”的信息。
+
+## 一个真实仓库的完整写法
+
+真实仓库比上面那份示例麻烦的地方在于：一个 monorepo 里，前端和后端的命令、禁区、风格完全不同。这时不要把所有规则堆在根目录一份文件里，而是按目录分层：
+
+```text
+repo/
+├── AGENTS.md            # 全局：安装、提交前检查、任何任务都不能碰的目录
+├── web/
+│   └── AGENTS.md        # 前端：pnpm test、组件目录约定
+├── services/api/
+│   └── AGENTS.md        # 后端：go test ./...、迁移文件只读
+└── .codex/config.toml   # 项目级配置（未受信任时不加载）
+```
+
+根目录只管「所有人都适用」的部分：装依赖、跑全量检查、提交前必须跑什么、哪些目录任何任务都别动。子目录只写自己那一块，不要重复：Codex 进到某个目录时会把上层和当前的指令一起带进去，子目录再拄一份只是白占预算。
+
+两类内容固定放根目录：跨目录的边界（例如「`web/` 不得引用 `services/` 的内部模块」）和全局命令；一次性的任务背景（例如「这个月正在把某依赖升大版本」）写在对话里，不要进 `AGENTS.md`。
+
+如果你同时用 Claude Code，两边的加载规则不完全一致，对照 [CLAUDE.md 与规则文件](/articles/claude-code-memory/) 看差异，免得多份规则写法矛盾；多个工作树并行的场景，看 [Codex 与 Git worktree](/articles/codex-worktrees/)——每个工作树都会单独找自己的一份 AGENTS.md。
 
 ## 不该写什么
 

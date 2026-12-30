@@ -49,6 +49,16 @@ const jsonLd = [
                 <li>{item}</li>
               ))}
             </ul>
+            {entry.links && entry.links.length > 0 && (
+              <p class="change-links">
+                {entry.links.map((link, index) => (
+                  <>
+                    {index > 0 && <span aria-hidden="true"> · </span>}
+                    <a class="text-link" href={link.href}>{link.label}</a>
+                  </>
+                ))}
+              </p>
+            )}
           </li>
         ))
       }
