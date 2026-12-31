@@ -103,4 +103,12 @@ Codex CLI 手动触发是 `/compact`，把之前的轮次换成摘要，和 Clau
 - Codex 侧保留原对话再试另一套修法，用 fork 而不是一直往下堆，操作在 [Codex 会话续聊与分叉](/articles/codex-resume-session/)里。
 - 压缩后的会话找不到之前读过的文件内容，让它重新读一遍，或者把文件路径直接贴回提示里。
 
+## 改完怎么看生效没有
+
+改阈值之前先用 `/context` 拍一张当前占用，记住那几个数字，改完回到同一会话再看一次。调整 `/autocompact` 后当次会话即生效，不需要重开；改 settings.json 或环境变量要新开会话才读到。`settings.json` 是 JSON 格式，改完用编辑器或 `python -m json.tool` 校验一遍再保存。
+
+环境变量那一项优先级最高，如果发现 settings 里的窗口被覆盖了，先在 shell 配置里搜一遍 `CLAUDE_CODE_AUTO_COMPACT_WINDOW`，别在 settings 上反复改。上网关或代理的子账号，记得按上面的说明把窗口写死到网关实际上限，不然模型 ID 没被认出来时按假定窗口压，可能白白提前压缩。
+
+Codex 侧改的是配置文件，改完新开一个会话，让它读一次带工具调用的任务，看它有没有过早压缩。想对比自己设的阈值和模型默认值的差别，先把 `model_auto_compact_token_limit` 去掉跑一轮，再加回来跑一轮，两边的会话长度差异就是你要的结果。
+
 同一个仓库里两个 CLI 混用的时候，规则文件和行为差异会在两边同时出现，共存配置看 [Codex、Claude Code 与 Antigravity 共存](/articles/claude-code-codex-antigravity-coexist/)。
