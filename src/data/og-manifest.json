@@ -1,6 +1,7 @@
 {
   "articles": [
     "agent-evaluation",
+    "agent-first-setup-checklist",
     "agent-tool-contracts",
     "agent-tool-loop",
     "agent-tracing",
