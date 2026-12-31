@@ -1,6 +1,6 @@
 ---
 title: "Codex CLI 安装与登录：把第一条命令跑成只读验收"
-description: "Codex CLI 安装与登录教程：从官方安装脚本或 npm 两条路径装上 Codex CLI，分清 ChatGPT 登录与 API Key 计费边界，用 codex login status 验收凭据，再跑一条只读任务同时验证可执行文件、登录状态和工作目录。"
+description: "Codex CLI 安装与登录教程：从官方安装脚本或 npm 两条路径装上 Codex CLI，分清 ChatGPT 登录与 API Key 计费边界，用 codex login status 验收凭据，再跑一条只读任务同时验证可执行文件、登录状态和工作目录。命令已在 macOS 与 Windows 实跑，并按报错现象给出排查步骤。"
 category: codex
 publishedAt: 2026-11-14
 updatedAt: 2026-12-30
