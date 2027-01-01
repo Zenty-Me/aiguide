@@ -20,6 +20,7 @@
     "claude-code-permissions",
     "claude-code-rate-limit-and-plan-choice",
     "claude-code-review",
+    "claude-code-session-resume",
     "claude-code-subagents",
     "claude-code-troubleshooting",
     "claude-code-workflow",
