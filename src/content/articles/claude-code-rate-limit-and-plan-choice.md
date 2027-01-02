@@ -3,7 +3,7 @@ title: "Claude Code 触发 429 与 5 小时限额：用 /usage 判断 Pro、Max 
 description: "按报错文本分清 5 小时会话限额、周限额、模型限额与服务端限流；用 /usage、/context 记录两周消耗，按 /compact、子代理与上下文清单节流，再判断该留在 Pro 还是升级 Max 5x / 20x。"
 category: claude-code
 publishedAt: 2026-12-20
-updatedAt: 2026-12-30
+updatedAt: 2027-01-02
 difficulty: 进阶
 order: 190
 tags: ["Claude Code", "429", "额度", "Max", "成本优化"]
@@ -48,6 +48,8 @@ Claude Code 里的 429 至少分四层：套餐的 5 小时会话限额、周限
 - **跨端共享**：同一账号在 Claude 网页/桌面端和 Claude Code 里的用量共享同一份额度；在聊天里跑重任务，会占掉终端里的余量。
 - **模型家族限额**：部分计划还会单独计算 Opus 或 Sonnet 的限额。切到另一个家族可以绕开这条家族限额，但绕不开共享的会话与周限额。
 - **切换模型不是省额度手段**：每个模型有独立的提示缓存，切过去会以冷缓存重新读取整段对话。额度紧张时频繁 `/model` 反而可能更贵。
+
+> **假期活动已结束：2026 年用量 2 倍折算**。Anthropic 帮助页《Holiday 2026 usage promotion》写明，2026-12-21 11:00 PT 至 2027-01-03 16:00 PT（北京时间 2026-12-22 03:00 至 2027-01-04 08:00），Pro、Max、Ultra、Team 及按席位计费的 Enterprise 计划，五小时与每周限额的用量按一半计入；活动期间限额不会自动重置。按官方说明，**从北京时间 2027-01-04 08:00 起恢复正常计量**。适用条件：个人账号创建时间早于 2026-12-21 10:00 PT（活动期间订阅也算），或 Team / 按席位 Enterprise 的组织创建早于该时间；Free、按量计费 Enterprise、HIPAA 以及政府、公立学校和教育机构计划不参与。活动覆盖网页、桌面、移动端和 Claude Code，但不含 API、usage credits，以及 Amazon Bedrock、Claude Platform on AWS、Google Cloud、Microsoft Foundry 等平台。Max、Ultra 与 Team 高级席位的 Fable 同样按半计入，Pro 与标准席位的 Fable 仍走 usage credits。来源：<https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion>（2027-01-02 核对）。
 
 还有一个容易误判的文案：`Usage limit reached · wrapping up`。它只允许正在生成的回复收尾，额度很小且有上限，仍然计入周用量；Pro 每个周周期最多一次，Max 每个 5 小时窗口一次。看到它不代表额度已经恢复。
 
@@ -206,5 +208,6 @@ printenv ANTHROPIC_API_KEY >/dev/null && echo "ANTHROPIC_API_KEY=set" || echo "A
 - Claude Code 成本与用量：<https://code.claude.com/docs/en/costs>
 - 在 Pro、Max、Ultra 计划中使用 Claude Code：<https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan>
 - Claude 定价页：<https://claude.com/pricing>
+- 假期用量活动说明：<https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion>（2027-01-02 核对）
 
-核验范围（2026-12-20）：报错文案、slash 命令与额度结构以官方文档为准；具体额度百分比、重置时间、usage credits 价格随账号、地区和活动变化，以 `/usage`、`/usage-credits` 和结算页为准。本文不写具体价格，避免过期。
+核验范围（2026-12-20，2027-01-02 补充假期用量活动说明）：报错文案、slash 命令与额度结构以官方文档为准；具体额度百分比、重置时间、usage credits 价格随账号、地区和活动变化，以 `/usage`、`/usage-credits` 和结算页为准。本文不写具体价格，避免过期。
